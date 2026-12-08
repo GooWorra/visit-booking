@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}ค้นหาและตรวจสิทธิ{% endblock %}
+{% block heading %}ค้นหาและตรวจสิทธิ{% endblock %}
+{% block content %}
+<form class="search-bar" method="get" role="search">
+  <label class="grow">ค้นหา <input name="q" value="{{ q }}" placeholder="รหัส 10 หลัก หรือ ชื่อ–นามสกุล" autofocus></label>
+  <label>สถานะ
+    <select name="status">
+      <option value="">ทั้งหมด</option>
+      {% for k, v in STATUS.items() %}<option value="{{ k }}" {% if status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+    </select>
+  </label>
+  <button type="submit" class="primary">ค้นหา</button>
+</form>
+<p class="hint">เกณฑ์ปัจจุบัน: ประเภทที่เปิดรับ {{ settings.open_types|join(', ') }} · {{ settings.grade_minimum }}ขึ้นไป · จองได้ 1 ครั้งต่อผู้ต้องขัง</p>
+<p class="count" role="status">พบ {{ total }} ราย{% if pages > 1 %} · หน้า {{ page }}/{{ pages }}{% endif %}</p>
+
+{% if rows %}
+<table class="cards">
+  <thead><tr><th>รหัส</th><th>ชื่อ–นามสกุล</th><th>ประเภท</th><th>ชั้น</th><th>แดน</th><th>สถานะ</th><th>เหตุผล / หมายเหตุ</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr class="st-{{ r.elig.status }}">
+    <td data-label="รหัส" class="mono">{{ r.code }}</td>
+    <td data-label="ชื่อ–นามสกุล" class="name">{{ r.full_name }}</td>
+    <td data-label="ประเภท">{{ r.ptype }}</td>
+    <td data-label="ชั้น">{{ r.grade_label }}</td>
+    <td data-label="แดน">{{ r.ward or '-' }}</td>
+    <td data-label="สถานะ"><span class="badge badge-{{ r.elig.status }}">
+      <span aria-hidden="true">{{ {'open': '✔', 'blocked': '✖', 'booked': '●'}[r.elig.status] }}</span> {{ r.elig.label }}</span></td>
+    <td data-label="เหตุผล / หมายเหตุ">
+      {% if r.elig.reasons %}<ul class="reasons">{% for x in r.elig.reasons %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+      {% if r.elig.notes %}<ul class="notes">{% for x in r.elig.notes %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+      {% if not r.elig.reasons and not r.elig.notes %}-{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if pages > 1 %}
+<nav class="pager" aria-label="เปลี่ยนหน้า">
+  {% if page > 1 %}<a href="{{ url_for('search.index', q=q, status=status, page=page-1) }}">‹ ก่อนหน้า</a>{% endif %}
+  {% if page < pages %}<a href="{{ url_for('search.index', q=q, status=status, page=page+1) }}">ถัดไป ›</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<p class="empty">ไม่พบผู้ต้องขังที่ตรงกับคำค้น</p>
+{% endif %}
+{% endblock %}

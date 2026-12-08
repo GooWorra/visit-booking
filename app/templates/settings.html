@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}ตั้งค่า{% endblock %}
+{% block heading %}ตั้งค่า (อ่านอย่างเดียว){% endblock %}
+{% block content %}
+<p class="hint">ค่าเหล่านี้มาจาก <code>config/settings.toml</code> แก้ไฟล์แล้วรีสตาร์ตโปรแกรม (หน้าแก้วันและรอบมาในเฟส 3)</p>
+<dl class="kv">
+  <dt>ลำดับชั้น (สูง→ต่ำ)</dt><dd>{{ s.grade_order|join(' › ') }}</dd>
+  <dt>เกณฑ์ชั้นขั้นต่ำ</dt><dd>{{ s.grade_minimum }}ขึ้นไป</dd>
+  <dt>ประเภทที่เปิดรับจอง</dt><dd>{{ s.open_types|join(', ') }}</dd>
+  <dt>โควตาต่อรอบ</dt><dd>{{ s.quota_per_round }} คน</dd>
+  <dt>ญาติสูงสุดต่อการจอง</dt><dd>{{ s.max_relatives }} คน</dd>
+  <dt>แดน</dt><dd>{{ s.wards|join(', ') }}</dd>
+  <dt>ช่องทางรับเรื่อง</dt><dd>{{ s.channels|join(', ') }}</dd>
+  <dt>เหตุผลยกเลิก</dt><dd>{{ s.cancel_reasons|join(', ') }}</dd>
+  <dt>หมดเวลาเมื่อไม่ใช้งาน</dt><dd>{{ s.idle_timeout_minutes }} นาที</dd>
+</dl>
+<h2>รอบเยี่ยม</h2>
+<table class="cards">
+  <thead><tr><th>วันที่</th><th>รอบ</th><th>เวลา</th><th>จองแล้ว / โควตา</th></tr></thead>
+  <tbody>{% for r in rounds %}
+  <tr><td data-label="วันที่">{{ r.visit_date|thai_date(weekday=true) }}</td><td data-label="รอบ">{{ r.label }}</td>
+      <td data-label="เวลา">{{ r.start_time|thai_time }}–{{ r.end_time|thai_time }} น.</td>
+      <td data-label="จองแล้ว / โควตา">{{ r.booked }} / {{ r.quota }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}เข้าสู่ระบบ{% endblock %}
+{% block content %}
+<div class="login-box">
+  <h1>ระบบจองเยี่ยมญาติใกล้ชิด</h1>
+  <p class="muted">เรือนจำกลางเชียงใหม่ · สำหรับเจ้าหน้าที่</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>ชื่อผู้ใช้ <input name="username" value="{{ username }}" autocomplete="username" required autofocus></label>
+    <label>รหัสผ่าน <input name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit" class="primary">เข้าสู่ระบบ</button>
+  </form>
+</div>
+{% endblock %}

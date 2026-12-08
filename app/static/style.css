@@ -1,0 +1,89 @@
+/* ไม่โหลดฟอนต์จากภายนอก (ใช้ในเครือข่ายภายใน) */
+:root {
+  --primary: #0e7490; --primary-dark: #155e75; --bg: #f0f9ff; --card: #fff;
+  --text: #1e293b; --muted: #475569; --line: #cbd5e1;
+  --ok: #166534; --ok-bg: #dcfce7; --no: #991b1b; --no-bg: #fee2e2; --bk: #1e40af; --bk-bg: #dbeafe;
+  --nav-w: 220px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.6 "Sarabun", "Leelawadee UI", "Tahoma", sans-serif; color: var(--text); background: var(--bg); }
+main { padding: 16px 24px 32px; }
+h1 { font-size: 1.4rem; margin: 0; } h2 { font-size: 1.15rem; }
+a { color: var(--primary-dark); }
+.muted, .hint { color: var(--muted); } .hint { font-size: .95rem; }
+.mono { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+button, input, select { font: inherit; }
+input, select { padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; min-height: 40px; background: #fff; }
+button { padding: 8px 20px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; min-height: 40px; }
+button.primary { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+button.primary:hover { background: var(--primary-dark); }
+:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+
+/* เมนูซ้าย (เดสก์ท็อป) */
+.sidenav { position: fixed; inset: 0 auto 0 0; width: var(--nav-w); background: var(--primary-dark); color: #fff; display: flex; flex-direction: column; padding: 12px 8px; gap: 4px; }
+.sidenav .brand { font-weight: 700; padding: 8px 12px 16px; }
+.sidenav a, .sidenav button { display: flex; gap: 10px; align-items: center; color: #e0f2fe; text-decoration: none; padding: 10px 12px; border-radius: 6px; background: none; border: 0; width: 100%; text-align: left; }
+.sidenav a:hover, .sidenav button:hover { background: rgba(255,255,255,.12); }
+.sidenav a.active { background: #fff; color: var(--primary-dark); font-weight: 700; }
+.sidenav .logout { margin-top: auto; }
+.ico { width: 1.4em; text-align: center; flex: none; }
+body.has-nav main { margin-left: var(--nav-w); }
+.topbar { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.who { color: var(--muted); font-size: .95rem; }
+
+.flash { padding: 10px 14px; border-radius: 6px; border-left: 5px solid; background: #fff; }
+.flash-error { border-color: var(--no); color: var(--no); }
+.flash-warning { border-color: #b45309; color: #92400e; }
+.flash-info { border-color: var(--primary); }
+
+.login-box { max-width: 380px; margin: 10vh auto; background: var(--card); padding: 28px; border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+.login-box form { display: grid; gap: 14px; margin-top: 16px; }
+.login-box label, .search-bar label { display: grid; gap: 4px; font-weight: 600; }
+
+.search-bar { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; background: var(--card); padding: 14px; border-radius: 8px; }
+.search-bar .grow { flex: 1 1 260px; }
+.count { font-weight: 600; }
+
+table.cards { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 8px; overflow: hidden; }
+table.cards th { background: #e0f2fe; color: var(--primary-dark); text-align: left; padding: 10px; font-weight: 700; }
+table.cards td { padding: 10px; border-top: 1px solid var(--line); vertical-align: top; }
+.name { font-weight: 600; white-space: nowrap; }
+td.mono { white-space: nowrap; }
+td[data-label^="เหตุผล"] { min-width: 16em; }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 700; white-space: nowrap; border: 1px solid; }
+.badge-open { color: var(--ok); background: var(--ok-bg); }
+.badge-blocked { color: var(--no); background: var(--no-bg); }
+.badge-booked { color: var(--bk); background: var(--bk-bg); }
+ul.reasons, ul.notes { margin: 0; padding-left: 1.1em; }
+ul.reasons { color: var(--no); }
+ul.notes { color: var(--muted); font-size: .95rem; }
+.pager { display: flex; gap: 16px; margin-top: 12px; }
+.empty { background: var(--card); padding: 20px; border-radius: 8px; }
+dl.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; background: var(--card); padding: 14px; border-radius: 8px; }
+dl.kv dt { font-weight: 700; } dl.kv dd { margin: 0; }
+
+/* แท็บเล็ต: เมนูย่อเหลือไอคอน */
+@media (max-width: 1023px) {
+  :root { --nav-w: 64px; }
+  .sidenav .txt { display: none; }
+  .sidenav a, .sidenav button, .sidenav .brand { justify-content: center; padding: 12px 0; }
+}
+
+/* มือถือ: เมนูล่าง ตารางเป็นการ์ด */
+@media (max-width: 767px) {
+  main { padding: 12px 12px 88px; }
+  body.has-nav main { margin-left: 0; }
+  .sidenav { inset: auto 0 0 0; width: auto; height: 64px; flex-direction: row; padding: 4px; justify-content: space-around; z-index: 10; }
+  .sidenav .brand { display: none; }
+  .sidenav .logout { margin-top: 0; }
+  .sidenav a, .sidenav button { flex-direction: column; gap: 0; font-size: .75rem; padding: 6px; }
+  .sidenav .txt { display: block; }
+  table.cards thead { display: none; }
+  table.cards, table.cards tbody, table.cards tr, table.cards td { display: block; }
+  table.cards { background: none; }
+  table.cards tr { background: var(--card); border-radius: 8px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.06); padding: 6px 0; }
+  table.cards td { border: 0; padding: 4px 12px; display: grid; grid-template-columns: 7.5em 1fr; gap: 8px; }
+  table.cards td > .badge { justify-self: start; }
+  table.cards td::before { content: attr(data-label); color: var(--muted); font-weight: 600; }
+  dl.kv { grid-template-columns: 1fr; }
+}

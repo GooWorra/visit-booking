@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · จองเยี่ยมญาติใกล้ชิด</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{% if g.user %}has-nav{% endif %}">
+{% if g.user %}
+<nav class="sidenav" aria-label="เมนูหลัก">
+  <div class="brand"><span class="ico" aria-hidden="true">🏛</span><span class="txt">จองเยี่ยมญาติ</span></div>
+  <a href="{{ url_for('search.index') }}" class="{% if request.blueprint == 'search' %}active{% endif %}"
+     {% if request.blueprint == 'search' %}aria-current="page"{% endif %}>
+    <span class="ico" aria-hidden="true">🔍</span><span class="txt">ค้นหาและตรวจสิทธิ</span></a>
+  {% if g.user.role == 'admin' %}
+  <a href="{{ url_for('settings.index') }}" class="{% if request.blueprint == 'settings' %}active{% endif %}"
+     {% if request.blueprint == 'settings' %}aria-current="page"{% endif %}>
+    <span class="ico" aria-hidden="true">⚙</span><span class="txt">ตั้งค่า</span></a>
+  {% endif %}
+  <form method="post" action="{{ url_for('auth.logout') }}" class="logout">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit"><span class="ico" aria-hidden="true">⏻</span><span class="txt">ออกจากระบบ</span></button>
+  </form>
+</nav>
+{% endif %}
+<main>
+  {% if g.user %}
+  <header class="topbar">
+    <h1>{% block heading %}{% endblock %}</h1>
+    <span class="who">{{ g.user.display_name }} · {{ ROLES[g.user.role] }}</span>
+  </header>
+  {% endif %}
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}
+  <p class="flash flash-{{ cat }}" role="status">{{ msg }}</p>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>
