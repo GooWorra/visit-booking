@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}แก้ไขผู้ต้องขัง{% endblock %}
+{% block heading %}แก้ไขผู้ต้องขัง {{ p.code }}{% endblock %}
+{% block content %}
+{% if p.pending_review %}<p class="flash flash-warning">รอตรวจสอบจากการนำเข้า Excel — <a href="{{ url_for('conflicts.index') }}">ดูหน้าตรวจสอบความขัดแย้ง</a></p>{% endif %}
+<section class="panel">
+  <h2>เทียบกับค่าใน Excel</h2>
+  <table class="cards"><thead><tr><th>ช่อง</th><th>ค่าปัจจุบัน</th><th>ค่าใน Excel</th><th>สถานะ</th><th>คืนค่า</th></tr></thead><tbody>
+  {% for f in ('full_name', 'ptype', 'grade', 'ward') %}
+  {% set in_x = f in excel_fields and p.has_excel %}
+  <tr><td data-label="ช่อง">{{ labels[f] }}</td>
+    <td data-label="ค่าปัจจุบัน">{{ grade_label(p[f]) if f == 'grade' else (p[f] or '-') }}</td>
+    <td data-label="ค่าใน Excel">{% if in_x %}{{ grade_label(p['x_' + f]) if f == 'grade' else p['x_' + f] }}{% else %}<span class="muted">ไม่มีใน Excel</span>{% endif %}</td>
+    <td data-label="สถานะ">
+      {% if f in p.locks %}<span class="tag tag-lock">แก้มือ (ล็อก)</span>{% endif %}
+      {% if in_x %}{% if p[f] != p['x_' + f] %}<span class="tag tag-diff">ต่างจาก Excel</span>{% else %}<span class="tag tag-same">ตรงกับ Excel</span>{% endif %}{% endif %}</td>
+    <td data-label="คืนค่า">{% if in_x and f in editable and (p[f] != p['x_' + f] or f in p.locks) %}
+      <a class="btn" href="{{ url_for('prisoners.restore', pid=p.id, field=f) }}">คืนค่าจาก Excel</a>{% else %}-{% endif %}</td></tr>
+  {% endfor %}</tbody></table>
+  {% if p.has_excel %}<p class="hint">ค่าจาก Excel นำเข้าล่าสุด {{ p.x_imported_at|thai_datetime }}</p>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>แก้ไข</h2>
+  <p class="hint">ค่าที่แก้จะถูกล็อก ไม่ถูกทับเมื่อนำเข้า Excel ใหม่ (ถ้าแก้กลับให้ตรงกับ Excel จะปลดล็อก)
+    {% if g.user.role != 'admin' %}· เจ้าหน้าที่แก้ได้เฉพาะชั้นและแดน{% endif %}</p>
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+    {% if 'full_name' in editable %}<label>ชื่อ–นามสกุล <input name="full_name" value="{{ p.full_name }}" required></label>{% endif %}
+    {% if 'ptype' in editable %}<label>ประเภท <select name="ptype">{% for t in s.prisoner_types %}<option {% if t == p.ptype %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>{% endif %}
+    <label>ชั้น <select name="grade"><option value="">ยังไม่ระบุชั้น</option>
+      {% for x in s.grade_order %}<option {% if x == p.grade %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></label>
+    <label>แดน <select name="ward"><option value="">ยังไม่ระบุ</option>
+      {% for w in s.wards %}<option value="{{ w }}" {% if w == p.ward %}selected{% endif %}>แดน {{ w }}</option>{% endfor %}</select></label>
+    </div>
+    <label>เหตุผล / หมายเหตุ (ถ้ามี) <input name="reason" maxlength="300"></label>
+    <div class="actions"><button type="submit" class="primary">บันทึก</button>
+      <a class="btn" href="{{ url_for('search.index', q=p.code) }}">กลับหน้าค้นหา</a></div>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>ประวัติ</h2>
+  {% if history %}
+  <table class="cards"><thead><tr><th>เวลา</th><th>โดย</th><th>รายการ</th><th>รายละเอียด</th></tr></thead><tbody>
+  {% for h in history %}{% set d = h.detail %}
+  <tr><td data-label="เวลา">{{ h.at|thai_datetime }}</td><td data-label="โดย">{{ h.display_name or 'ระบบ' }}</td>
+    <td data-label="รายการ">{{ h.label }}{% if h.field_label %} · {{ h.field_label }}{% endif %}</td>
+    <td data-label="รายละเอียด">{% if 'old' in d %}{{ d.old if d.old is not none else 'ยังไม่ระบุ' }} → {{ d.new if d.new is not none else 'ยังไม่ระบุ' }}{% endif %}
+      {% if 'excel' in d %}ใช้ค่าแก้มือ “{{ d.current or 'ยังไม่ระบุ' }}” แทนค่า Excel “{{ d.excel or 'ยังไม่ระบุ' }}”{% endif %}
+      {% if d.reason %}<div class="muted">เหตุผล: {{ d.reason }}</div>{% endif %}
+      {% if d.note %}<div class="muted">หมายเหตุ: {{ d.note }}</div>{% endif %}
+      {% if d.batch %}<div class="muted">นำเข้าครั้งที่ {{ d.batch }}</div>{% endif %}</td></tr>
+  {% endfor %}</tbody></table>
+  {% else %}<p class="muted">ยังไม่มีประวัติ</p>{% endif %}
+</section>
+{% endblock %}

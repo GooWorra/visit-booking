@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}ยืนยันคืนค่าจาก Excel{% endblock %}
+{% block heading %}ยืนยันคืนค่าจาก Excel{% endblock %}
+{% block content %}
+{% if error %}<p class="flash flash-error" role="alert">{{ error }}</p>{% endif %}
+<section class="panel">
+  <p><strong>{{ p.full_name }}</strong> <span class="mono">{{ p.code }}</span></p>
+  <table class="cards"><thead><tr><th>ช่อง</th><th>ค่าปัจจุบัน (จะถูกแทนที่)</th><th>ค่าใน Excel (ค่าใหม่)</th></tr></thead><tbody>
+  {% for f in fields %}<tr><td data-label="ช่อง">{{ labels[f] }}</td>
+    <td data-label="ค่าปัจจุบัน">{{ grade_label(p[f]) if f == 'grade' else p[f] }}</td>
+    <td data-label="ค่าใน Excel">{{ grade_label(p['x_' + f]) if f == 'grade' else p['x_' + f] }}</td></tr>{% endfor %}
+  </tbody></table>
+  <p class="flash flash-warning">แทนที่ทันทีและปลดล็อก <strong>ไม่มีการกู้คืน</strong> · ค่าเดิมและค่าใหม่จะบันทึกในประวัติ</p>
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for f in fields %}<input type="hidden" name="field" value="{{ f }}">{% endfor %}
+    <label>เหตุผล (จำเป็น) <textarea name="reason" required maxlength="300">{{ reason }}</textarea></label>
+    <label class="check"><input type="checkbox" name="confirm" value="yes" required> ยืนยันคืนค่าจาก Excel</label>
+    <div class="actions"><button type="submit" class="danger">คืนค่าจาก Excel</button>
+      <a class="btn" href="{{ url_for('prisoners.edit', pid=p.id) }}">ยกเลิก</a></div>
+  </form>
+</section>
+{% endblock %}

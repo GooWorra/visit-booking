@@ -34,13 +34,15 @@ def create_app(test_config: dict | None = None) -> Flask:
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         PERMANENT_SESSION_LIFETIME=timedelta(minutes=settings.idle_timeout_minutes),
+        MAX_CONTENT_LENGTH=20 * 1024 * 1024,  # ไฟล์ Excel
     )
     if test_config:
         app.config.update(test_config)
     if not app.config.get("SECRET_KEY"):
         app.config["SECRET_KEY"] = _secret_key(Path(app.instance_path))
 
-    from . import auth, db, eligibility, migrate, rounds, search, settings_view, thai
+    from . import (auth, conflicts, db, eligibility, import_view, migrate, prisoners, rounds, search,
+                   settings_view, thai)
 
     conn = db.connect(app.config["DATABASE"])
     try:
@@ -53,8 +55,12 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.register_blueprint(auth.bp)
     app.register_blueprint(search.bp)
     app.register_blueprint(settings_view.bp)
+    app.register_blueprint(import_view.bp)
+    app.register_blueprint(prisoners.bp)
+    app.register_blueprint(conflicts.bp)
     app.add_template_filter(thai.thai_date, "thai_date")
     app.add_template_filter(thai.thai_time, "thai_time")
+    app.add_template_filter(thai.thai_datetime, "thai_datetime")
     app.jinja_env.globals.update(csrf_token=auth.csrf_token, ROLES=auth.ROLES,
                                  STATUS=eligibility.STATUS_LABELS)
 
@@ -65,6 +71,10 @@ def create_app(test_config: dict | None = None) -> Flask:
     @app.errorhandler(404)
     def not_found(_e):
         return render_template("error.html", code=404, message="ไม่พบหน้าที่ต้องการ"), 404
+
+    @app.errorhandler(413)
+    def too_large(_e):
+        return render_template("error.html", code=413, message="ไฟล์ใหญ่เกินไป (สูงสุด 20 MB)"), 413
 
     @app.errorhandler(400)
     def bad_request(e):

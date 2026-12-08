@@ -1,7 +1,7 @@
 """รูปแบบวันที่ไทย (พ.ศ.)"""
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 MONTHS_SHORT = ("ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
                 "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค.")
@@ -29,3 +29,11 @@ def thai_date(value, weekday: bool = False) -> str:
 def thai_time(hhmm: str) -> str:
     """'08:30' -> '08.30'"""
     return hhmm.replace(":", ".")
+
+
+def thai_datetime(value) -> str:
+    """เวลา UTC จาก SQLite datetime('now') -> '8 ธ.ค. 2569 14.05 น.' ตามเวลาเครื่อง"""
+    if not value:
+        return "-"
+    dt = datetime.fromisoformat(str(value)).replace(tzinfo=timezone.utc).astimezone()
+    return f"{thai_date(dt)} {dt:%H.%M} น."

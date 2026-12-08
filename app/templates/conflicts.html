@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}ตรวจสอบความขัดแย้ง{% endblock %}
+{% block heading %}ตรวจสอบความขัดแย้ง{% endblock %}
+{% block content %}
+<section class="panel">
+  <h2>ค่าที่แก้มือ (ล็อก) ต่างจาก Excel ({{ conflicts|length }})</h2>
+  <p class="hint">ค่าที่แก้มือจะไม่ถูกทับเมื่อนำเข้าใหม่ · “ใช้ค่าแก้มือต่อ” จะซ่อนรายการนี้จนกว่า Excel จะเปลี่ยนอีก ·
+    “คืนค่าจาก Excel” ต้องระบุเหตุผลในหน้าถัดไป</p>
+  {% if conflicts %}
+  <table class="cards"><thead><tr><th>รหัส</th><th>ชื่อ–นามสกุล</th><th>ช่อง</th><th>ค่าปัจจุบัน (ล็อก)</th><th>ค่าใน Excel</th><th>ดำเนินการ</th></tr></thead><tbody>
+  {% for c in conflicts %}
+  <tr><td data-label="รหัส" class="mono">{{ c.code }}</td>
+    <td data-label="ชื่อ–นามสกุล"><a href="{{ url_for('prisoners.edit', pid=c.id) }}">{{ c.full_name }}</a></td>
+    <td data-label="ช่อง">{{ labels[c.field] }}</td>
+    <td data-label="ค่าปัจจุบัน"><span class="tag tag-lock">ล็อก</span> {{ grade_label(c.current) if c.field == 'grade' else c.current }}</td>
+    <td data-label="ค่าใน Excel">{{ grade_label(c.excel) if c.field == 'grade' else c.excel }}</td>
+    <td data-label="ดำเนินการ">{% if c.field in editable %}<div class="actions">
+      <form method="post" action="{{ url_for('conflicts.keep') }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="pid" value="{{ c.id }}">
+        <input type="hidden" name="field" value="{{ c.field }}"><button type="submit">ใช้ค่าแก้มือต่อ</button></form>
+      <a class="btn" href="{{ url_for('prisoners.restore', pid=c.id, field=c.field) }}">คืนค่าจาก Excel</a></div>
+      {% else %}<span class="muted">ผู้ดูแลเท่านั้น</span>{% endif %}</td></tr>
+  {% endfor %}</tbody></table>
+  {% else %}<p class="muted">ไม่มีความขัดแย้ง</p>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>รอตรวจสอบ ({{ reviews|length }})</h2>
+  <p class="hint">ผู้ต้องขังที่รอตรวจสอบยังจองได้ตามปกติ (แสดงเป็นหมายเหตุในหน้าค้นหา)</p>
+  {% if reviews %}
+  <table class="cards"><thead><tr><th>รหัส</th><th>ชื่อ–นามสกุล</th><th>ประเภท / ชั้น</th><th>เหตุผล</th><th>ดำเนินการ</th></tr></thead><tbody>
+  {% for r in reviews %}
+  <tr><td data-label="รหัส" class="mono">{{ r.code }}</td>
+    <td data-label="ชื่อ–นามสกุล"><a href="{{ url_for('prisoners.edit', pid=r.id) }}">{{ r.full_name }}</a></td>
+    <td data-label="ประเภท / ชั้น">{{ r.ptype }} · {{ grade_label(r.grade) }}</td>
+    <td data-label="เหตุผล">{% if r.messages %}<ul class="notes">{% for m in r.messages %}<li>{{ m }}</li>{% endfor %}</ul>{% else %}-{% endif %}</td>
+    <td data-label="ดำเนินการ"><form method="post" action="{{ url_for('conflicts.review') }}" class="actions">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="pid" value="{{ r.id }}">
+      <input name="note" placeholder="หมายเหตุ (ถ้ามี)" aria-label="หมายเหตุ"><button type="submit">ตรวจสอบแล้ว</button></form></td></tr>
+  {% endfor %}</tbody></table>
+  {% else %}<p class="muted">ไม่มีรายการรอตรวจสอบ</p>{% endif %}
+</section>
+
+{% if batch %}
+<section class="panel">
+  <h2>แถวที่มีปัญหาจากการนำเข้าล่าสุด ({{ problems|length }})</h2>
+  <p class="hint">ครั้งที่ {{ batch.id }} “{{ batch.filename }}” {{ batch.imported_at|thai_datetime }} · แถวเหล่านี้ไม่ถูกนำเข้า แก้ในไฟล์ Excel แล้วนำเข้าใหม่</p>
+  {% if problems %}
+  <table class="cards"><thead><tr><th>แถว</th><th>รหัส</th><th>ปัญหา</th></tr></thead><tbody>
+  {% for p in problems %}<tr><td data-label="แถว">{{ p.row_no }}</td><td data-label="รหัส" class="mono">{{ p.prisoner_code or '-' }}</td><td data-label="ปัญหา">{{ p.message }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

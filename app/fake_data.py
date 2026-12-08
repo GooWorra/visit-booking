@@ -120,3 +120,49 @@ def _booking(conn, rng, s, pid, rid, uid, stats, cancel=None, note=None):
                      "cancel_reason = ?, cancel_note = ? WHERE id = ?", (uid, cancel, note, bid))
         stats["cancelled"] += 1
     return bid
+
+
+# ---------- ไฟล์ Excel ปลอม (รูปแบบเดียวกับไฟล์จริง: หัวคอลัมน์แถว 3) ----------
+EXCEL_HEADERS = ("รหัสผู้ต้องขัง", "ชื่อ-นามสกุล", "เลขประจำตัวประชาชน", "สถานะ",
+                 "ประเภทผู้ต้องขัง", "ชั้นผู้ต้องขัง")
+
+
+def write_fake_excel(dest, rows) -> None:
+    """rows: (รหัส, ชื่อ, ประเภท, ชั้นหรือ None) — เลขบัตรและสถานะเป็นค่าปลอมเพื่อทดสอบว่าไม่ถูกนำเข้า"""
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Sheet1"
+    ws.append(["รายชื่อผู้ต้องขัง (ข้อมูลปลอม)"])
+    ws.append([])
+    ws.append(list(EXCEL_HEADERS))
+    for i, (code, name, ptype, grade) in enumerate(rows, start=1):
+        ws.append([code, name, f"0{i:012d}", "ปกติ", ptype, grade or "ยังไม่ระบุชั้น"])
+    for row in ws.iter_rows(min_row=4, min_col=1, max_col=1):
+        row[0].number_format = "@"
+    wb.save(dest)
+
+
+def fake_excel_rows_from_db(conn, s: Settings, rng_seed: int = 2571) -> list[tuple]:
+    """สร้างรายการจากฐานข้อมูลปลอมปัจจุบัน + การเปลี่ยนแปลงตัวอย่าง (ชั้นเปลี่ยน คนใหม่ คนหาย แถวผิด)"""
+    if has_real_data(conn):
+        raise RuntimeError("พบข้อมูลที่ไม่ใช่ข้อมูลปลอม")
+    rng = random.Random(rng_seed)
+    rows = [tuple(r) for r in conn.execute(
+        "SELECT p.code, e.full_name, e.ptype, e.grade FROM prisoners p "
+        "JOIN prisoner_excel_values e ON e.prisoner_id = p.id ORDER BY p.code")]
+    grades = list(s.grade_order)
+    out = []
+    for i, (code, name, ptype, grade) in enumerate(rows):
+        if i % 50 == 11:
+            continue  # หายจากไฟล์ -> รอตรวจสอบ
+        if i % 15 == 4:
+            grade = rng.choice([g for g in grades if g != grade])  # ชั้นเปลี่ยน
+        out.append((code, name, ptype, grade))
+    for k in range(10):  # คนใหม่
+        out.append((f"{FAKE_PREFIX}{rng.randint(0, 10 ** 8 - 1):08d}", f"{rng.choice(FIRST)} {rng.choice(LAST)}",
+                    rng.choice(s.prisoner_types), rng.choice(grades + [None])))
+    out.append(("12345", "แถวผิด ทดสอบ", s.prisoner_types[0], grades[0]))         # รหัสไม่ครบ
+    out.append((f"{FAKE_PREFIX}00000001", "แถวผิด ทดสอบ", "ประเภทไม่มีจริง", grades[0]))  # ประเภทไม่รู้จัก
+    return out

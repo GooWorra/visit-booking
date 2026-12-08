@@ -14,7 +14,7 @@ def tables(c):
 
 
 def test_every_migration_has_down():
-    assert [v for v, _ in migrate.available()] == [1, 2, 3, 4]
+    assert [v for v, _ in migrate.available()] == [1, 2, 3, 4, 5]
 
 
 def test_up_down_up(tmp_path):
@@ -23,7 +23,7 @@ def test_up_down_up(tmp_path):
     assert tables(c) == TABLES
     assert c.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert c.execute("PRAGMA foreign_keys").fetchone()[0] == 1
-    assert migrate.downgrade(c, 1) == [4]
+    assert migrate.downgrade(c, 2) == [5, 4]
     assert "import_batches" not in tables(c)
     migrate.downgrade(c, 10)
     assert tables(c) == set()

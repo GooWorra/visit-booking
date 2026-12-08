@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}นำเข้า Excel{% endblock %}
+{% block heading %}นำเข้ารายชื่อผู้ต้องขังจาก Excel{% endblock %}
+{% block content %}
+<section class="panel">
+  <h2>1. เลือกไฟล์</h2>
+  <p class="hint">ไฟล์ .xlsx ชีตแรก หัวคอลัมน์ (แถว 3): รหัสผู้ต้องขัง, ชื่อ-นามสกุล, ประเภทผู้ต้องขัง, ชั้นผู้ต้องขัง ·
+    ระบบ<strong>ไม่อ่าน</strong>คอลัมน์เลขประจำตัวประชาชนและสถานะ · ไฟล์ต้นฉบับไม่ถูกแก้ไข ·
+    จะแสดงตัวอย่างก่อน ยังไม่มีอะไรเปลี่ยนจนกว่าจะกดยืนยัน</p>
+  <form method="post" action="{{ url_for('imports.preview') }}" enctype="multipart/form-data" class="actions">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="file" name="file" accept=".xlsx" required aria-label="ไฟล์ Excel">
+    <button type="submit" class="primary">ตรวจไฟล์และแสดงตัวอย่าง</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>ย้อนกลับการนำเข้าล่าสุด</h2>
+  {% if target %}
+  <p>ย้อนฐานข้อมูลกลับไปเป็นสำรองที่ทำไว้ก่อนการนำเข้าครั้งที่ {{ target.id }} (“{{ target.filename }}”,
+     {{ target.imported_at|thai_datetime }}) · <strong>การแก้ไขและการจองทั้งหมดหลังเวลานั้นจะหายไป</strong>
+     (ประวัติการแก้ไขยังเก็บไว้ และสถานะปัจจุบันจะถูกสำรองอีกชุดก่อนย้อนกลับ)</p>
+  <form method="post" action="{{ url_for('imports.rollback') }}" class="actions">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="check"><input type="checkbox" name="confirm" value="yes" required> ยืนยันย้อนกลับ</label>
+    <button type="submit" class="danger">ย้อนกลับไปสำรองล่าสุด</button>
+  </form>
+  {% else %}<p class="muted">ไม่มีการนำเข้าที่ย้อนกลับได้</p>{% endif %}
+</section>
+
+<h2>ประวัติการนำเข้า</h2>
+{% if batches %}
+<table class="cards">
+  <thead><tr><th>ครั้งที่</th><th>เวลา</th><th>ไฟล์</th><th>โดย</th><th>ใหม่</th><th>อัปเดต</th><th>มีปัญหา</th><th>รอตรวจสอบ</th><th>สถานะ</th></tr></thead>
+  <tbody>{% for b in batches %}
+  <tr><td data-label="ครั้งที่">{{ b.id }}</td><td data-label="เวลา">{{ b.imported_at|thai_datetime }}</td>
+    <td data-label="ไฟล์">{{ b.filename }}</td><td data-label="โดย">{{ b.display_name or '-' }}</td>
+    <td data-label="ใหม่">{{ b.count_new }}</td><td data-label="อัปเดต">{{ b.count_updated }}</td>
+    <td data-label="มีปัญหา">{{ b.count_problem }}</td><td data-label="รอตรวจสอบ">{{ b.count_review }}</td>
+    <td data-label="สถานะ">{{ 'ย้อนกลับแล้ว' if b.status == 'rolled_back' else 'นำเข้าแล้ว' }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% else %}<p class="empty">ยังไม่เคยนำเข้า</p>{% endif %}
+{% endblock %}

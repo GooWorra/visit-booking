@@ -12,7 +12,7 @@
 
 ## คำสั่ง
 - เทส: `.venv\Scripts\python -m pytest -q` (ส่งเฉพาะข้อผิดพลาด)
-- ข้อมูลปลอม: `.venv\Scripts\python scripts\seed_fake.py --reset`
+- ข้อมูลปลอม: `.venv\Scripts\python scripts\seed_fake.py --reset` · ไฟล์ Excel ปลอม: `scripts\make_fake_excel.py`
 - รัน: `.venv\Scripts\python run.py` แล้วเปิด http://127.0.0.1:8080
 
 ## ห้าม

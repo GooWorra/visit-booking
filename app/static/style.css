@@ -87,3 +87,26 @@ dl.kv dt { font-weight: 700; } dl.kv dd { margin: 0; }
   table.cards td::before { content: attr(data-label); color: var(--muted); font-weight: 600; }
   dl.kv { grid-template-columns: 1fr; }
 }
+
+/* เฟส 2: ฟอร์ม นำเข้า ความขัดแย้ง */
+.panel { background: var(--card); padding: 14px 16px; border-radius: 8px; margin-bottom: 16px; }
+.panel h2 { margin-top: 0; }
+.form-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.form-grid label, .stack label { display: grid; gap: 4px; font-weight: 600; }
+.stack { display: grid; gap: 12px; max-width: 640px; }
+.check { display: flex !important; gap: 8px; align-items: center; font-weight: 600; }
+.check input { min-height: auto; width: 20px; height: 20px; }
+textarea { font: inherit; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; min-height: 70px; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.inline { display: inline; }
+.btn { display: inline-block; padding: 6px 14px; border: 1px solid var(--line); border-radius: 6px; background: #fff; text-decoration: none; }
+button.danger { background: var(--no); color: #fff; border-color: var(--no); font-weight: 600; }
+.tag { display: inline-block; padding: 0 8px; border-radius: 999px; border: 1px solid; font-size: .9rem; font-weight: 700; white-space: nowrap; }
+.tag-lock { color: #92400e; background: #fef3c7; }
+.tag-diff { color: var(--no); background: var(--no-bg); }
+.tag-same { color: var(--ok); background: var(--ok-bg); }
+.stats { display: flex; gap: 10px; flex-wrap: wrap; padding: 0; list-style: none; }
+.stats li { background: var(--card); border-radius: 8px; padding: 8px 14px; border-left: 5px solid var(--primary); }
+.stats b { font-size: 1.3rem; display: block; }
+.stats .st-problem { border-color: var(--no); } .stats .st-review { border-color: #b45309; }
+details { margin-bottom: 10px; } summary { cursor: pointer; font-weight: 700; padding: 6px 0; }

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}ตัวอย่างก่อนนำเข้า{% endblock %}
+{% block heading %}ตัวอย่างก่อนนำเข้า: {{ filename }}{% endblock %}
+{% block content %}
+{% set c = pl.counts %}
+<ul class="stats" role="status">
+  <li>ผู้ต้องขังในไฟล์ (ใช้ได้)<b>{{ total }}</b></li>
+  <li>ใหม่<b>{{ c.new }}</b></li>
+  <li>อัปเดต<b>{{ c.updated }}</b></li>
+  <li class="st-problem">มีปัญหา (ไม่นำเข้า)<b>{{ c.problem }}</b></li>
+  <li class="st-review">รอตรวจสอบ<b>{{ c.review }}</b></li>
+  <li class="st-review">ค่าล็อกต่างจาก Excel<b>{{ c.conflict }}</b></li>
+  <li>ไม่เปลี่ยน<b>{{ c.unchanged }}</b></li>
+</ul>
+{% if dup %}<p class="flash flash-warning">ไฟล์นี้เคยนำเข้าแล้วเมื่อ {{ dup.imported_at|thai_datetime }}</p>{% endif %}
+<p class="hint">นำเข้าแบบทั้งหมดหรือไม่เลย: ถ้าเกิดข้อผิดพลาดระหว่างนำเข้าจะไม่มีอะไรเปลี่ยน · ระบบสำรองฐานข้อมูลอัตโนมัติก่อนนำเข้า ·
+  แถวที่มีปัญหาจะไม่ถูกนำเข้า (ดูได้ในหน้าตรวจสอบความขัดแย้ง) · ค่าที่แก้มือ (ล็อก) จะไม่ถูกทับ · ไม่แตะข้อมูลการจอง</p>
+
+<form method="post" class="actions panel">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="token" value="{{ token }}">
+  <button type="submit" class="primary" formaction="{{ url_for('imports.confirm') }}">ยืนยันนำเข้า</button>
+  <button type="submit" formaction="{{ url_for('imports.cancel') }}">ยกเลิก</button>
+</form>
+
+{% macro more(n) %}{% if n > limit %}<p class="hint">แสดง {{ limit }} รายการแรกจาก {{ n }}</p>{% endif %}{% endmacro %}
+{% macro v(x) %}{{ x if x else 'ยังไม่ระบุ' }}{% endmacro %}
+
+{% if pl.problems %}<details open><summary>มีปัญหา ({{ c.problem }})</summary>
+<table class="cards"><thead><tr><th>แถว</th><th>รหัส</th><th>ปัญหา</th></tr></thead><tbody>
+{% for p in pl.problems[:limit] %}<tr><td data-label="แถว">{{ p[0] }}</td><td data-label="รหัส" class="mono">{{ p[1] or '-' }}</td><td data-label="ปัญหา">{{ p[2] }}</td></tr>{% endfor %}
+</tbody></table>{{ more(c.problem) }}</details>{% endif %}
+
+{% if pl.review %}<details open><summary>รอตรวจสอบ ({{ c.review }})</summary>
+<table class="cards"><thead><tr><th>รหัส</th><th>ชื่อ–นามสกุล</th><th>เหตุผล</th></tr></thead><tbody>
+{% for r in pl.review[:limit] %}<tr><td data-label="รหัส" class="mono">{{ r[0] }}</td><td data-label="ชื่อ–นามสกุล">{{ r[1] }}</td>
+<td data-label="เหตุผล"><ul class="notes">{% for x in r[2] %}<li>{{ x }}</li>{% endfor %}</ul></td></tr>{% endfor %}
+</tbody></table>{{ more(c.review) }}</details>{% endif %}
+
+{% if pl.conflicts %}<details open><summary>ค่าที่แก้มือ (ล็อก) ต่างจาก Excel — จะไม่ถูกทับ ({{ c.conflict }})</summary>
+<table class="cards"><thead><tr><th>รหัส</th><th>ชื่อ–นามสกุล</th><th>ช่อง</th><th>ค่าปัจจุบัน (ล็อก)</th><th>ค่าใน Excel</th></tr></thead><tbody>
+{% for x in pl.conflicts[:limit] %}<tr><td data-label="รหัส" class="mono">{{ x[0] }}</td><td data-label="ชื่อ–นามสกุล">{{ x[1] }}</td>
+<td data-label="ช่อง">{{ labels[x[2]] }}</td><td data-label="ค่าปัจจุบัน">{{ v(x[3]) }}</td><td data-label="ค่าใน Excel">{{ v(x[4]) }}</td></tr>{% endfor %}
+</tbody></table>{{ more(c.conflict) }}</details>{% endif %}
+
+{% if pl.updated %}<details><summary>อัปเดต ({{ c.updated }})</summary>
+<table class="cards"><thead><tr><th>รหัส</th><th>ชื่อ–นามสกุล</th><th>การเปลี่ยนแปลง</th></tr></thead><tbody>
+{% for u in pl.updated[:limit] %}<tr><td data-label="รหัส" class="mono">{{ u[0].code }}</td><td data-label="ชื่อ–นามสกุล">{{ u[0].full_name }}</td>
+<td data-label="การเปลี่ยนแปลง"><ul class="notes">{% for f, ch in u[1].items() %}<li>{{ labels[f] }}: {{ v(ch[0]) }} → {{ v(ch[1]) }}</li>{% endfor %}</ul></td></tr>{% endfor %}
+</tbody></table>{{ more(c.updated) }}</details>{% endif %}
+
+{% if pl.new %}<details><summary>ใหม่ ({{ c.new }})</summary>
+<table class="cards"><thead><tr><th>แถว</th><th>รหัส</th><th>ชื่อ–นามสกุล</th><th>ประเภท</th><th>ชั้น</th></tr></thead><tbody>
+{% for r in pl.new[:limit] %}<tr><td data-label="แถว">{{ r.row_no }}</td><td data-label="รหัส" class="mono">{{ r.code }}</td><td data-label="ชื่อ–นามสกุล">{{ r.full_name }}</td>
+<td data-label="ประเภท">{{ r.ptype }}</td><td data-label="ชั้น">{{ r.grade or 'ยังไม่ระบุชั้น' }}</td></tr>{% endfor %}
+</tbody></table>{{ more(c.new) }}</details>{% endif %}
+{% endblock %}

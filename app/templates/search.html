@@ -22,7 +22,7 @@
   {% for r in rows %}
   <tr class="st-{{ r.elig.status }}">
     <td data-label="รหัส" class="mono">{{ r.code }}</td>
-    <td data-label="ชื่อ–นามสกุล" class="name">{{ r.full_name }}</td>
+    <td data-label="ชื่อ–นามสกุล" class="name"><a href="{{ url_for('prisoners.edit', pid=r.id) }}">{{ r.full_name }}</a></td>
     <td data-label="ประเภท">{{ r.ptype }}</td>
     <td data-label="ชั้น">{{ r.grade_label }}</td>
     <td data-label="แดน">{{ r.ward or '-' }}</td>
