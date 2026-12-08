@@ -60,6 +60,30 @@ def _clean(s, f: str, v: str):
     raise EditError("ช่องไม่ถูกต้อง")
 
 
+def apply_fields(conn, s, pid: int, values: dict, *, user_id: int, reason: str = "") -> dict:
+    """แก้ค่าในธุรกรรมที่เปิดอยู่แล้ว (ไม่ตรวจสิทธิ์บทบาท) ค่าที่แก้จะถูกล็อก"""
+    p = load(conn, pid)
+    if p is None:
+        raise LookupError
+    changed = {}
+    for f, raw in values.items():
+        new = _clean(s, f, raw)
+        if new == p[f]:
+            continue
+        conn.execute(f"UPDATE prisoners SET {f} = ?, updated_at = datetime('now') WHERE id = ?", (new, pid))
+        if f in EXCEL_FIELDS and p["has_excel"] and new == p["x_" + f]:
+            conn.execute("DELETE FROM prisoner_locks WHERE prisoner_id = ? AND field = ?", (pid, f))
+        else:
+            conn.execute("INSERT INTO prisoner_locks(prisoner_id, field, locked_by) VALUES (?, ?, ?) "
+                         "ON CONFLICT(prisoner_id, field) DO UPDATE SET locked_at = datetime('now'), "
+                         "locked_by = excluded.locked_by, acked_at = NULL, acked_by = NULL, "
+                         "ack_excel_value = NULL", (pid, f, user_id))
+        audit.record(conn, user_id, "prisoner_edit", "prisoner", pid, field=f, old=p[f], new=new,
+                     reason=reason or None)
+        changed[f] = (p[f], new)
+    return changed
+
+
 def update_fields(conn, s, pid: int, values: dict, *, role: str, user_id: int, reason: str = "") -> dict:
     """แก้ค่าหลายช่องพร้อมกัน ค่าที่แก้จะถูกล็อก (ถ้าแก้กลับให้ตรง Excel จะปลดล็อก)"""
     allowed = EDITABLE[role]
@@ -68,25 +92,7 @@ def update_fields(conn, s, pid: int, values: dict, *, role: str, user_id: int, r
         raise PermissionError("บทบาทนี้แก้ไขช่อง " + ", ".join(FIELD_LABELS.get(f, f) for f in bad) + " ไม่ได้")
     conn.execute("BEGIN IMMEDIATE")
     try:
-        p = load(conn, pid)
-        if p is None:
-            raise LookupError
-        changed = {}
-        for f, raw in values.items():
-            new = _clean(s, f, raw)
-            if new == p[f]:
-                continue
-            conn.execute(f"UPDATE prisoners SET {f} = ?, updated_at = datetime('now') WHERE id = ?", (new, pid))
-            if f in EXCEL_FIELDS and p["has_excel"] and new == p["x_" + f]:
-                conn.execute("DELETE FROM prisoner_locks WHERE prisoner_id = ? AND field = ?", (pid, f))
-            else:
-                conn.execute("INSERT INTO prisoner_locks(prisoner_id, field, locked_by) VALUES (?, ?, ?) "
-                             "ON CONFLICT(prisoner_id, field) DO UPDATE SET locked_at = datetime('now'), "
-                             "locked_by = excluded.locked_by, acked_at = NULL, acked_by = NULL, "
-                             "ack_excel_value = NULL", (pid, f, user_id))
-            audit.record(conn, user_id, "prisoner_edit", "prisoner", pid, field=f, old=p[f], new=new,
-                         reason=reason or None)
-            changed[f] = (p[f], new)
+        changed = apply_fields(conn, s, pid, values, user_id=user_id, reason=reason)
         conn.execute("COMMIT")
     except BaseException:
         conn.execute("ROLLBACK")

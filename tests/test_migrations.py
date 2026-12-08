@@ -6,7 +6,7 @@ from app import migrate
 from app.db import connect
 
 TABLES = {"users", "audit_log", "prisoners", "prisoner_excel_values", "prisoner_locks",
-          "rounds", "bookings", "relatives", "import_batches", "import_issues"}
+          "rounds", "bookings", "relatives", "import_batches", "import_issues", "visit_conditions"}
 
 
 def tables(c):
@@ -14,7 +14,7 @@ def tables(c):
 
 
 def test_every_migration_has_down():
-    assert [v for v, _ in migrate.available()] == [1, 2, 3, 4, 5]
+    assert [v for v, _ in migrate.available()] == [1, 2, 3, 4, 5, 6]
 
 
 def test_up_down_up(tmp_path):
@@ -23,6 +23,8 @@ def test_up_down_up(tmp_path):
     assert tables(c) == TABLES
     assert c.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert c.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+    assert migrate.downgrade(c, 1) == [6]
+    assert "visit_conditions" not in tables(c)
     assert migrate.downgrade(c, 2) == [5, 4]
     assert "import_batches" not in tables(c)
     migrate.downgrade(c, 10)

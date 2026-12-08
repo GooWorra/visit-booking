@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}แก้ไขรอบ{% endblock %}
+{% block heading %}แก้ไขรอบ{% endblock %}
+{% block content %}
+{% if error %}<p class="flash flash-error" role="alert">{{ error }}</p>{% endif %}
+<p class="hint">จองแล้ว {{ r.booked }} คน · สถานะ {{ 'เปิดรับจอง' if r.active else 'ปิดรับจอง' }}
+  {% if r.booked %}· ถ้าเปลี่ยนวันหรือเวลา ต้องแจ้งญาติที่จองแล้ว{% endif %}</p>
+<form method="post" class="panel stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-grid">
+    <label>วันที่ <input type="date" name="visit_date" value="{{ r.visit_date }}" required></label>
+    <label>ชื่อรอบ <input name="label" value="{{ r.label }}" required></label>
+    <label>เวลาเริ่ม <input type="time" name="start_time" value="{{ r.start_time }}" required></label>
+    <label>เวลาสิ้นสุด <input type="time" name="end_time" value="{{ r.end_time }}" required></label>
+    <label>โควตา (คน) <input type="number" name="quota" min="{{ [r.booked, 1]|max }}" value="{{ r.quota }}" required></label>
+  </div>
+  <div class="actions"><button type="submit" class="primary">บันทึก</button>
+    <a class="btn" href="{{ url_for('rounds.index') }}">กลับ</a></div>
+</form>
+{% endblock %}

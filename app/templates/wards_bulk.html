@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}กำหนดแดนแบบกลุ่ม{% endblock %}
+{% block heading %}กำหนดแดนแบบกลุ่ม{% endblock %}
+{% block content %}
+<p class="actions"><a class="btn" href="{{ url_for('rounds.index') }}">‹ ตั้งค่าวันและรอบ</a></p>
+<form class="search-bar" method="get" role="search">
+  <label class="grow">ค้นหา <input name="q" value="{{ q }}" placeholder="รหัส หรือ ชื่อ–นามสกุล"></label>
+  <label>สถานะ <select name="status"><option value="">เปิดรับจองได้ + จองแล้ว</option>
+    {% for k in statuses %}<option value="{{ k }}" {% if status == k %}selected{% endif %}>{{ STATUS[k] }}</option>{% endfor %}</select></label>
+  <label class="check"><input type="checkbox" name="no_ward" value="1" {% if no_ward %}checked{% endif %}> เฉพาะที่ยังไม่ระบุแดน</label>
+  <button type="submit" class="primary">ค้นหา</button>
+</form>
+<p class="hint">กำหนดแดนได้เฉพาะผู้ที่เปิดรับจองได้หรือจองแล้ว · ค่าที่กำหนดถูกล็อกและบันทึกในประวัติของแต่ละคน</p>
+<p class="count" role="status">พบ {{ total }} ราย{% if total > limit %} (แสดง {{ limit }} รายแรก){% endif %}</p>
+{% if rows %}
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="panel actions">
+    <label>แดน <select name="ward" required><option value="">— เลือก —</option>
+      {% for w in s.wards %}<option value="{{ w }}">แดน {{ w }}</option>{% endfor %}</select></label>
+    <label>เหตุผล (ถ้ามี) <input name="reason" maxlength="300"></label>
+    <button type="submit" class="primary">กำหนดแดนให้ที่เลือก</button>
+    <label class="check"><input type="checkbox" id="all" onclick="document.querySelectorAll('input[name=pid]').forEach(function(c){c.checked=this.checked}, this)"> เลือกทั้งหมด</label>
+  </div>
+  <table class="cards"><thead><tr><th>เลือก</th><th>รหัส</th><th>ชื่อ–นามสกุล</th><th>สถานะ</th><th>แดนปัจจุบัน</th></tr></thead><tbody>
+  {% for r in rows %}
+  <tr><td data-label="เลือก"><input type="checkbox" name="pid" value="{{ r.id }}" aria-label="เลือก {{ r.code }}" style="min-height:auto;width:20px;height:20px"></td>
+    <td data-label="รหัส" class="mono">{{ r.code }}</td><td data-label="ชื่อ–นามสกุล" class="name">{{ r.full_name }}</td>
+    <td data-label="สถานะ"><span class="badge badge-{{ r.elig.status }}">{{ r.elig.label }}</span></td>
+    <td data-label="แดนปัจจุบัน">{{ r.ward or 'ยังไม่ระบุ' }}</td></tr>
+  {% endfor %}</tbody></table>
+</form>
+{% else %}<p class="empty">ไม่พบผู้ต้องขังที่ตรงเงื่อนไข</p>{% endif %}
+{% endblock %}

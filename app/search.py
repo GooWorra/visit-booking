@@ -36,6 +36,16 @@ def _where(q: str) -> tuple[str, dict]:
 
 def search(conn, settings, q: str, status: str = "") -> list[dict]:
     where, params = _where(q)
+    return _run(conn, settings, where, params, status)
+
+
+def check_one(conn, settings, pid: int) -> dict | None:
+    """ผู้ต้องขังหนึ่งคนพร้อมผลตรวจสิทธิ (ใช้ตอนรับจอง)"""
+    rows = _run(conn, settings, "WHERE p.id = :pid", {"pid": pid})
+    return rows[0] if rows else None
+
+
+def _run(conn, settings, where: str, params: dict, status: str = "") -> list[dict]:
     params["discipline"] = settings.discipline_reason
     out = []
     for r in conn.execute(_SQL.format(where=where), params):

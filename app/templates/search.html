@@ -17,7 +17,7 @@
 
 {% if rows %}
 <table class="cards">
-  <thead><tr><th>รหัส</th><th>ชื่อ–นามสกุล</th><th>ประเภท</th><th>ชั้น</th><th>แดน</th><th>สถานะ</th><th>เหตุผล / หมายเหตุ</th></tr></thead>
+  <thead><tr><th>รหัส</th><th>ชื่อ–นามสกุล</th><th>ประเภท</th><th>ชั้น</th><th>แดน</th><th>สถานะ</th><th>เหตุผล / หมายเหตุ</th><th>ดำเนินการ</th></tr></thead>
   <tbody>
   {% for r in rows %}
   <tr class="st-{{ r.elig.status }}">
@@ -33,6 +33,10 @@
       {% if r.elig.notes %}<ul class="notes">{% for x in r.elig.notes %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
       {% if not r.elig.reasons and not r.elig.notes %}-{% endif %}
     </td>
+    <td data-label="ดำเนินการ">
+      {% if r.booking_id %}<a class="btn" href="{{ url_for('booking.detail', bid=r.booking_id) }}">ดูการจอง</a>
+      {% elif r.elig.can_book %}<a class="btn btn-primary" href="{{ url_for('booking.new', pid=r.id) }}">รับจอง</a>
+      {% else %}-{% endif %}</td>
   </tr>
   {% endfor %}
   </tbody>

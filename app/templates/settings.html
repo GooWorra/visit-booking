@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}ตั้งค่า{% endblock %}
-{% block heading %}ตั้งค่า (อ่านอย่างเดียว){% endblock %}
+{% block heading %}ตั้งค่า{% endblock %}
 {% block content %}
-<p class="hint">ค่าเหล่านี้มาจาก <code>config/settings.toml</code> แก้ไฟล์แล้วรีสตาร์ตโปรแกรม (หน้าแก้วันและรอบมาในเฟส 3)</p>
+<p class="hint">ค่าเหล่านี้มาจาก <code>config/settings.toml</code> แก้ไฟล์แล้วรีสตาร์ตโปรแกรม · วันและรอบแก้ได้ในหน้า <a href="{{ url_for('rounds.index') }}">ตั้งค่าวันและรอบ</a></p>
 <dl class="kv">
   <dt>ลำดับชั้น (สูง→ต่ำ)</dt><dd>{{ s.grade_order|join(' › ') }}</dd>
   <dt>เกณฑ์ชั้นขั้นต่ำ</dt><dd>{{ s.grade_minimum }}ขึ้นไป</dd>
@@ -15,6 +15,7 @@
   <dt>หมดเวลาเมื่อไม่ใช้งาน</dt><dd>{{ s.idle_timeout_minutes }} นาที</dd>
 </dl>
 <h2>รอบเยี่ยม</h2>
+<p class="actions"><a class="btn btn-primary" href="{{ url_for('rounds.index') }}">ตั้งค่าวันและรอบ</a> <a class="btn" href="{{ url_for('rounds.wards') }}">กำหนดแดนแบบกลุ่ม</a></p>
 <table class="cards">
   <thead><tr><th>วันที่</th><th>รอบ</th><th>เวลา</th><th>จองแล้ว / โควตา</th></tr></thead>
   <tbody>{% for r in rounds %}

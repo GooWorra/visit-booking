@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}เงื่อนไขการเยี่ยม{% endblock %}
+{% block heading %}เงื่อนไขการเยี่ยม{% endblock %}
+{% block content %}
+{% if error %}<p class="flash flash-error" role="alert">{{ error }}</p>{% endif %}
+{% if editing %}
+<form method="post" class="panel stack" style="max-width:none">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>ข้อความเงื่อนไขการเยี่ยม (ขึ้นบรรทัดใหม่ได้ สูงสุด {{ '{:,}'.format(max_len) }} ตัวอักษร)
+    <textarea name="body" class="big" maxlength="{{ max_len }}">{{ c.body }}</textarea></label>
+  <div class="actions"><button type="submit" class="primary">บันทึก</button>
+    <a class="btn" href="{{ url_for('conditions.index') }}">ยกเลิก</a></div>
+</form>
+{% else %}
+{% if c.body %}<div class="conditions-text">{{ c.body }}</div>
+{% else %}<p class="empty">ยังไม่มีเงื่อนไขการเยี่ยม{% if g.user.role == 'admin' %} — กด “แก้ไข” เพื่อพิมพ์{% else %} (ผู้ดูแลยังไม่ได้กรอก){% endif %}</p>{% endif %}
+{% if c.updated_at %}<p class="hint">แก้ไขล่าสุด {{ c.updated_at|thai_datetime }} โดย {{ c.display_name or '-' }}</p>{% endif %}
+<p class="actions">{% if g.user.role == 'admin' %}<a class="btn btn-primary" href="{{ url_for('conditions.index', edit=1) }}">แก้ไข</a>{% endif %}
+  <button type="button" onclick="window.print()">พิมพ์</button></p>
+{% endif %}
+{% endblock %}

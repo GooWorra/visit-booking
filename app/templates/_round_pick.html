@@ -1,0 +1,9 @@
+<fieldset class="round-pick"><legend><b>รอบเยี่ยม <span class="req">*</span></b></legend>
+{% for r in rounds %}
+  <label class="{% if not r.selectable %}full{% endif %}">
+    <input type="radio" name="round_id" value="{{ r.id }}" required {% if not r.selectable %}disabled{% endif %}
+      {% if form_round|string == r.id|string %}checked{% endif %}>
+    <span>{{ r.text }}</span><span class="state">{% if not r.active %}✖ {% elif r.booked >= r.quota %}● {% endif %}{{ r.state }}</span>
+  </label>
+{% else %}<p class="muted">ยังไม่มีรอบเยี่ยม</p>{% endfor %}
+</fieldset>

@@ -110,3 +110,31 @@ button.danger { background: var(--no); color: #fff; border-color: var(--no); fon
 .stats b { font-size: 1.3rem; display: block; }
 .stats .st-problem { border-color: var(--no); } .stats .st-review { border-color: #b45309; }
 details { margin-bottom: 10px; } summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+
+/* เฟส 3: รับจอง ญาติ ยกเลิก รอบ */
+.btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+a.btn, button.btn { min-height: 40px; line-height: 26px; }
+.summary { margin: 0 0 12px; }
+.round-pick { display: grid; gap: 6px; }
+.round-pick label { display: flex !important; gap: 10px; align-items: center; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.round-pick label.full { color: var(--muted); background: #f1f5f9; }
+.round-pick input { min-height: auto; width: 20px; height: 20px; }
+.round-pick .state { margin-left: auto; font-weight: 700; white-space: nowrap; }
+.tag-primary { color: var(--bk); background: var(--bk-bg); }
+.tag-cancel { color: var(--no); background: var(--no-bg); }
+.tag-active { color: var(--ok); background: var(--ok-bg); }
+.tag-closed { color: #334155; background: #e2e8f0; }
+.conditions-text { white-space: pre-wrap; background: var(--card); padding: 16px; border-radius: 8px; }
+textarea.big { min-height: 320px; width: 100%; }
+.req { color: var(--no); }
+@media (max-width: 767px) {
+  .round-pick label { flex-wrap: wrap; }
+  .round-pick .state { margin-left: 30px; }
+  .actions .btn, .actions button { flex: 1 1 auto; text-align: center; }
+}
+@media print { .sidenav, .actions, form { display: none !important; } body.has-nav main { margin: 0; } }
+@media (max-width: 767px) {
+  .sidenav a, .sidenav form.logout { flex: 1 1 0; min-width: 0; }
+  .sidenav a, .sidenav button { font-size: .7rem; line-height: 1.25; }
+  .sidenav .txt { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+}

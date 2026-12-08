@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}รับจอง{% endblock %}
+{% block heading %}รับจอง{% endblock %}
+{% block content %}
+<section class="panel">
+  <dl class="kv summary"><dt>รหัส</dt><dd class="mono">{{ p.code }}</dd><dt>ชื่อ–นามสกุล</dt><dd>{{ p.full_name }}</dd>
+    <dt>ประเภท / ชั้น</dt><dd>{{ p.ptype }} · {{ grade_label(p.grade) }}</dd>
+    <dt>สถานะ</dt><dd><span class="badge badge-{{ p.elig.status }}">{{ p.elig.label }}</span></dd></dl>
+  {% if p.elig.reasons %}<ul class="reasons">{% for x in p.elig.reasons %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+  {% if p.elig.notes %}<ul class="notes">{% for x in p.elig.notes %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+</section>
+{% if error %}<p class="flash flash-error" role="alert">{{ error }}</p>{% endif %}
+{% if p.elig.can_book %}
+<form method="post" class="panel stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% with form_round=form.round_id %}{% include "_round_pick.html" %}{% endwith %}
+  {% with form_channel=form.channel, form_ward=form.ward %}{% include "_booking_fields.html" %}{% endwith %}
+  <p class="hint">จองได้ 1 ครั้งต่อผู้ต้องขัง · เพิ่มรายชื่อญาติได้หลังบันทึก · <a href="{{ url_for('conditions.index') }}" target="_blank">ดูเงื่อนไขการเยี่ยม</a></p>
+  <div class="actions"><button type="submit" class="primary">บันทึกการจอง</button>
+    <a class="btn" href="{{ url_for('search.index', q=p.code) }}">ยกเลิก กลับหน้าค้นหา</a></div>
+</form>
+{% else %}
+<p class="flash flash-error">จองไม่ได้ — ผู้ต้องขังนี้ไม่ผ่านเกณฑ์ตามเหตุผลข้างบน</p>
+<p><a class="btn" href="{{ url_for('search.index', q=p.code) }}">กลับหน้าค้นหา</a></p>
+{% endif %}
+{% endblock %}

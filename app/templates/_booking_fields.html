@@ -1,0 +1,8 @@
+<div class="form-grid">
+  <label>ช่องทางรับเรื่อง <span class="req">*</span>
+    <select name="channel" required><option value="">— เลือก —</option>
+      {% for c in s.channels %}<option {% if c == form_channel %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+  <label>แดน <span class="req">*</span>
+    <select name="ward" required><option value="">— เลือก —</option>
+      {% for w in s.wards %}<option value="{{ w }}" {% if w == form_ward %}selected{% endif %}>แดน {{ w }}</option>{% endfor %}</select></label>
+</div>

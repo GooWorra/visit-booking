@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}ตั้งค่าวันและรอบ{% endblock %}
+{% block heading %}ตั้งค่าวันและรอบ{% endblock %}
+{% block content %}
+<p class="actions"><a class="btn" href="{{ url_for('settings.index') }}">‹ ตั้งค่า</a>
+  <a class="btn" href="{{ url_for('rounds.wards') }}">กำหนดแดนแบบกลุ่ม</a></p>
+<table class="cards">
+  <thead><tr><th>วันที่</th><th>รอบ</th><th>เวลา</th><th>จองแล้ว / โควตา</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
+  <tbody>{% for r in rows %}
+  <tr><td data-label="วันที่">{{ r.visit_date|thai_date(weekday=true) }}</td><td data-label="รอบ">{{ r.label }}</td>
+    <td data-label="เวลา">{{ r.start_time|thai_time }}–{{ r.end_time|thai_time }} น.</td>
+    <td data-label="จองแล้ว / โควตา">{{ r.booked }} / {{ r.quota }}{% if r.booked >= r.quota %} (เต็ม){% endif %}</td>
+    <td data-label="สถานะ">{% if r.active %}<span class="tag tag-active">✔ เปิดรับจอง</span>{% else %}<span class="tag tag-closed">✖ ปิดรับจอง</span>{% endif %}</td>
+    <td data-label="จัดการ"><div class="actions">
+      <a class="btn" href="{{ url_for('rounds.edit', rid=r.id) }}">แก้ไข / โควตา</a>
+      <form method="post" action="{{ url_for('rounds.toggle', rid=r.id) }}" class="inline"
+        {% if r.active and r.booked %}onsubmit="return confirm('รอบนี้มีผู้จองแล้ว {{ r.booked }} ราย ปิดรับจองแล้วการจองเดิมยังคงอยู่ ยืนยัน?')"{% endif %}>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="active" value="{{ 0 if r.active else 1 }}">
+        <button type="submit">{{ 'ปิดรับจอง' if r.active else 'เปิดรับจอง' }}</button></form></div></td></tr>
+  {% else %}<tr><td colspan="6">ยังไม่มีรอบ</td></tr>{% endfor %}</tbody>
+</table>
+<p class="hint">ปิดรอบแล้วจะไม่รับจองใหม่ในรอบนั้น การจองเดิมยังคงอยู่ · ลดโควตาต่ำกว่าจำนวนที่จองแล้วไม่ได้</p>
+
+<section class="panel">
+  <h2>เพิ่มรอบ</h2>
+  <form method="post" action="{{ url_for('rounds.add') }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <label>วันที่ <input type="date" name="visit_date" required></label>
+      <label>ชื่อรอบ <input name="label" required list="period-labels" placeholder="เช่น รอบเช้า"></label>
+      <label>เวลาเริ่ม <input type="time" name="start_time" required></label>
+      <label>เวลาสิ้นสุด <input type="time" name="end_time" required></label>
+      <label>โควตา (คน) <input type="number" name="quota" min="1" value="{{ s.quota_per_round }}" required></label>
+    </div>
+    <datalist id="period-labels">{% for p in s.periods %}<option value="{{ p.label }}">{% endfor %}</datalist>
+    <div class="actions"><button type="submit" class="primary">เพิ่มรอบ</button></div>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>สร้างรอบตามช่วงวัน</h2>
+  <p class="hint">สร้าง{% for p in s.periods %} {{ p.label }} {{ p.start|thai_time }}–{{ p.end|thai_time }} น.{% endfor %} ทุกวันในช่วงที่เลือก (ข้ามรอบที่มีอยู่แล้ว)</p>
+  <form method="post" action="{{ url_for('rounds.add_range') }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <label>ตั้งแต่วันที่ <input type="date" name="start_date" required></label>
+      <label>ถึงวันที่ <input type="date" name="end_date" required></label>
+      <label>โควตาต่อรอบ (คน) <input type="number" name="quota" min="1" value="{{ s.quota_per_round }}" required></label>
+    </div>
+    <div class="actions"><button type="submit" class="primary">สร้างรอบ</button></div>
+  </form>
+</section>
+{% endblock %}

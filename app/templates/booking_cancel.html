@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}ยกเลิกการจอง{% endblock %}
+{% block heading %}ยกเลิกการจอง{% endblock %}
+{% block content %}
+<section class="panel">
+  <dl class="kv summary"><dt>รหัส</dt><dd class="mono">{{ b.code }}</dd><dt>ชื่อ–นามสกุล</dt><dd>{{ b.full_name }}</dd>
+    <dt>รอบ</dt><dd>{{ round_text }}</dd></dl>
+</section>
+{% if error %}<p class="flash flash-error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="panel stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <fieldset class="round-pick"><legend><b>เหตุผล <span class="req">*</span></b></legend>
+  {% for x in s.cancel_reasons %}
+    <label><input type="radio" name="reason" value="{{ x }}" required {% if x == reason %}checked{% endif %}>
+      <span>{{ x }}{% if x == s.note_required_reason %} (ต้องกรอกหมายเหตุ){% endif %}</span></label>
+  {% endfor %}</fieldset>
+  <label>หมายเหตุ <textarea name="note" maxlength="500">{{ note }}</textarea></label>
+  <p class="hint">ระบบบันทึกผู้ยกเลิก เวลา และเหตุผลไว้ในประวัติ · ยกเลิกแล้วรับจองใหม่ได้</p>
+  <div class="actions"><button type="submit" class="danger">ยืนยันยกเลิกการจอง</button>
+    <a class="btn" href="{{ url_for('booking.detail', bid=b.id) }}">ไม่ยกเลิก กลับ</a></div>
+</form>
+{% endblock %}

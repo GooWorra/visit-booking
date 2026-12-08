@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}การจอง{% endblock %}
+{% block heading %}การจอง · {{ b.full_name }}{% endblock %}
+{% block content %}
+<section class="panel">
+  <dl class="kv summary">
+    <dt>สถานะ</dt><dd>{% if b.status == 'active' %}<span class="tag tag-active">✔ จองแล้ว</span>{% else %}<span class="tag tag-cancel">✖ ยกเลิกแล้ว</span>{% endif %}</dd>
+    <dt>รหัส</dt><dd class="mono"><a href="{{ url_for('prisoners.edit', pid=b.prisoner_id) }}">{{ b.code }}</a></dd>
+    <dt>ประเภท / ชั้น</dt><dd>{{ b.ptype }} · {{ grade_label(b.grade) }}</dd>
+    <dt>รอบ</dt><dd>{{ round_text }}{% if not b.round_active %} <span class="tag tag-closed">รอบนี้ปิดรับจองแล้ว</span>{% endif %}</dd>
+    <dt>ช่องทางรับเรื่อง</dt><dd>{{ b.channel }}</dd>
+    <dt>แดน</dt><dd>{{ b.ward or '-' }}</dd>
+    <dt>รับจองโดย</dt><dd>{{ b.created_name or '-' }} · {{ b.created_at|thai_datetime }}</dd>
+    {% if b.status == 'cancelled' %}
+    <dt>ยกเลิกโดย</dt><dd>{{ b.cancelled_name or '-' }} · {{ b.cancelled_at|thai_datetime }}</dd>
+    <dt>เหตุผล</dt><dd>{{ b.cancel_reason }}{% if b.cancel_note %} — {{ b.cancel_note }}{% endif %}</dd>
+    {% endif %}
+  </dl>
+  <div class="actions">
+    {% if b.status == 'active' %}<a class="btn" href="{{ url_for('booking.cancel_view', bid=b.id) }}">ยกเลิกการจอง</a>
+    {% else %}<a class="btn btn-primary" href="{{ url_for('booking.new', pid=b.prisoner_id) }}">รับจองใหม่</a>{% endif %}
+    <a class="btn" href="{{ url_for('conditions.index') }}">เงื่อนไขการเยี่ยม</a>
+    <a class="btn" href="{{ url_for('search.index', q=b.code) }}">กลับหน้าค้นหา</a>
+  </div>
+</section>
+
+<section class="panel" id="relatives">
+  <h2>ญาติ ({{ rels|length }}/{{ s.max_relatives }} คน)</h2>
+  {% if rels %}
+  <table class="cards"><thead><tr><th>ชื่อ–นามสกุล</th><th>ความสัมพันธ์</th><th>เบอร์โทร</th><th>ที่อยู่</th><th>ผู้ประสานงานหลัก</th>{% if b.status == 'active' %}<th>จัดการ</th>{% endif %}</tr></thead><tbody>
+  {% for r in rels %}
+  <tr><td data-label="ชื่อ–นามสกุล" class="name">{{ r.title if r.title != 'ไม่ระบุ' }}{{ r.first_name }} {{ r.last_name }}</td>
+    <td data-label="ความสัมพันธ์">{{ r.relationship }}</td>
+    <td data-label="เบอร์โทร" class="mono">{{ r.phone or '-' }}</td>
+    <td data-label="ที่อยู่">{% if r.district %}อ.{{ r.district }} {% endif %}{% if r.province %}จ.{{ r.province }}{% else %}-{% endif %}</td>
+    <td data-label="ผู้ประสานงานหลัก">{% if r.is_primary %}<span class="tag tag-primary">★ ผู้ประสานงานหลัก</span>{% elif b.status == 'active' %}
+      <form method="post" action="{{ url_for('relatives.primary_view', bid=b.id, rid=r.id) }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">ตั้งเป็นผู้ประสานงานหลัก</button></form>{% else %}-{% endif %}</td>
+    {% if b.status == 'active' %}<td data-label="จัดการ"><div class="actions">
+      <a class="btn" href="{{ url_for('relatives.edit', bid=b.id, rid=r.id) }}">แก้ไข</a>
+      <form method="post" action="{{ url_for('relatives.delete_view', bid=b.id, rid=r.id) }}" class="inline"
+            onsubmit="return confirm('ลบญาติคนนี้?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">ลบ</button></form></div></td>{% endif %}</tr>
+  {% endfor %}</tbody></table>
+  {% else %}<p class="muted">ยังไม่มีรายชื่อญาติ</p>{% endif %}
+  {% if b.status == 'active' %}<p class="actions">
+    {% if rels|length < s.max_relatives %}<a class="btn btn-primary" href="{{ url_for('relatives.new', bid=b.id) }}">+ เพิ่มญาติ</a>
+    {% else %}<span class="muted">ญาติครบ {{ s.max_relatives }} คนแล้ว (สูงสุด {{ s.max_relatives }} คนต่อการจอง)</span>{% endif %}</p>{% endif %}
+</section>
+
+{% if b.status == 'active' %}
+<section class="panel">
+  <h2>แก้ไขการจอง</h2>
+  <form method="post" action="{{ url_for('booking.edit', bid=b.id) }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% with form_round=b.round_id %}{% include "_round_pick.html" %}{% endwith %}
+    {% with form_channel=b.channel, form_ward=b.ward %}{% include "_booking_fields.html" %}{% endwith %}
+    <div class="actions"><button type="submit" class="primary">บันทึกการแก้ไข</button></div>
+  </form>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>ประวัติ</h2>
+  {% if history %}
+  <table class="cards"><thead><tr><th>เวลา</th><th>โดย</th><th>รายการ</th><th>รายละเอียด</th></tr></thead><tbody>
+  {% for h in history %}{% set d = h.detail %}
+  <tr><td data-label="เวลา">{{ h.at|thai_datetime }}</td><td data-label="โดย">{{ h.display_name or 'ระบบ' }}</td>
+    <td data-label="รายการ">{{ h.label }}</td>
+    <td data-label="รายละเอียด">
+      {% if h.action == 'booking_create' %}{{ d.round }} · {{ d.channel }} · แดน {{ d.ward }}{% endif %}
+      {% if d.name %}{{ d.name }}{% endif %}
+      {% if d.changes %}{% for k, v in d.changes.items() %}<div>{{ field_labels.get(k, k) }}: {{ v.old if v.old is not none else '-' }} → {{ v.new if v.new is not none else '-' }}</div>{% endfor %}{% endif %}
+      {% if h.action == 'relative_primary' %}{% if d.old %}<div class="muted">คนเดิม: {{ d.old }} (ถูกยกเลิกสถานะ)</div>{% endif %}{% if d.new %}<div>คนใหม่: {{ d.new }}</div>{% endif %}{% endif %}
+      {% if h.action == 'booking_cancel' %}<div>เหตุผล: {{ d.reason }}</div>{% endif %}
+      {% if d.note %}<div class="muted">หมายเหตุ: {{ d.note }}</div>{% endif %}</td></tr>
+  {% endfor %}</tbody></table>
+  {% else %}<p class="muted">ยังไม่มีประวัติ</p>{% endif %}
+</section>
+{% endblock %}
