@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ตัวอย่างการพิมพ์ · รายชื่อแยกรอบ</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='report_print.css') }}">
+  <style>
+    @page { size: A4 {{ orient }}; }
+    .sheet { font-size: {{ fonts[font][1] }}; }
+  </style>
+</head>
+<body class="{{ orient }}">
+<div class="toolbar no-print">
+  <form method="get" action="{{ url_for('reports.print_preview') }}" class="tb-form">
+    {% for i in ids %}<input type="hidden" name="round" value="{{ i }}">{% endfor %}
+    <a class="btn" href="{{ url_for('reports.roster_view', round=ids) }}">‹ กลับ</a>
+    <label>ขนาดตัวอักษร <select name="font" onchange="this.form.submit()">{% for k, v in fonts.items() %}<option value="{{ k }}" {% if k == font %}selected{% endif %}>{{ v[0] }}</option>{% endfor %}</select></label>
+    <label>แนวกระดาษ <select name="orient" onchange="this.form.submit()">{% for k, v in orientations.items() %}<option value="{{ k }}" {% if k == orient %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+    <noscript><button type="submit">ปรับ</button></noscript>
+    <button type="button" class="primary" id="do-print">🖶 พิมพ์</button>
+  </form>
+  <p class="tb-hint">กระดาษ A4 · แต่ละรอบขึ้นหน้าใหม่ · เลขหน้าอยู่ท้ายกระดาษ (ปิด “ส่วนหัวและส่วนท้าย” ของเบราว์เซอร์ได้)</p>
+</div>
+{% for gr in groups %}
+<section class="sheet">
+  <table class="roster">
+    <thead>
+      <tr><th colspan="{{ columns|length }}" class="pagehead">
+        <div class="ph-title">รายชื่อผู้มาเยี่ยมญาติใกล้ชิด</div>
+        <div class="ph-round">{{ gr.title }}</div>
+        <div class="ph-count">ผู้ต้องขัง {{ gr.bookings|length }} คน · ญาติ {{ gr.relative_count }} คน</div></th></tr>
+      <tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr>
+    </thead>
+    {% for b in gr.bookings %}{% set rels = b.relatives or [none] %}<tbody>
+    {% for x in rels %}<tr>
+      {% if loop.first %}<td rowspan="{{ rels|length }}" class="c">{{ b.no }}</td><td rowspan="{{ rels|length }}">{{ b.code }}</td>
+      <td rowspan="{{ rels|length }}">{{ b.full_name }}</td><td rowspan="{{ rels|length }}" class="c">{{ b.ward or '-' }}</td>{% endif %}
+      {% if x %}<td>{{ x.name }}</td><td>{{ x.relationship }}</td><td>{{ x.phone or '-' }}</td><td>{{ x.place or '-' }}</td>
+      <td class="c">{{ '✔ หลัก' if x.primary else '-' }}</td>{% else %}<td colspan="5">(ยังไม่มีญาติ)</td>{% endif %}
+      {% if loop.first %}<td rowspan="{{ rels|length }}">{{ b.channel }}</td>{% endif %}</tr>{% endfor %}
+    </tbody>{% else %}<tbody><tr><td colspan="{{ columns|length }}" class="c">ไม่มีผู้จองในรอบนี้</td></tr></tbody>{% endfor %}
+  </table>
+</section>
+{% else %}<p class="sheet">ยังไม่มีรอบ</p>{% endfor %}
+<p class="printed-at">เปิดตัวอย่างเมื่อ {{ printed_at }}</p>
+<form id="print-log" hidden>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="font" value="{{ font }}"><input type="hidden" name="orient" value="{{ orient }}">
+  {% for i in ids %}<input type="hidden" name="round" value="{{ i }}">{% endfor %}
+</form>
+<script src="{{ url_for('static', filename='report_print.js') }}" data-log="{{ url_for('reports.print_log') }}"></script>
+</body>
+</html>

@@ -138,3 +138,21 @@ textarea.big { min-height: 320px; width: 100%; }
   .sidenav a, .sidenav button { font-size: .7rem; line-height: 1.25; }
   .sidenav .txt { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
 }
+
+/* เฟส 4: รายงาน */
+td.num { font-variant-numeric: tabular-nums; }
+tfoot tr.total td { background: #e0f2fe; }
+fieldset.round-list { border: 1px solid var(--line); border-radius: 6px; display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+fieldset.round-list legend { font-weight: 700; padding: 0 6px; }
+fieldset.round-list .check { font-weight: 400; }
+.roster-round h2 { margin: 20px 0 0; }
+table.roster tbody.prisoner + tbody.prisoner tr:first-child td { border-top: 2px solid var(--primary); }
+@media (max-width: 767px) {
+  table.cards.roster tbody { display: block; background: var(--card); border-radius: 8px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  table.cards.roster tr { box-shadow: none; margin: 0; border-radius: 0; background: none; }
+  table.cards.roster tr.cont { border-top: 1px dashed var(--line); }
+  table.roster tbody.prisoner + tbody.prisoner tr:first-child td { border-top: 0; }
+  table.cards tfoot, table.cards tfoot tr { display: block; }
+  table.cards tfoot td:empty { display: none; }
+}@media (max-width: 767px) { table.cards td > .tag { justify-self: start; } }
+@media (min-width: 768px) { table.cards td[data-label="วันที่"], table.cards td[data-label="เวลา"] { white-space: nowrap; } }

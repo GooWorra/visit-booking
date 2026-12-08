@@ -16,6 +16,9 @@
   <a href="{{ url_for('conflicts.index') }}" class="{% if request.blueprint == 'conflicts' %}active{% endif %}"
      {% if request.blueprint == 'conflicts' %}aria-current="page"{% endif %}>
     <span class="ico" aria-hidden="true">⚠</span><span class="txt">ตรวจสอบความขัดแย้ง</span></a>
+  <a href="{{ url_for('reports.index') }}" class="{% if request.blueprint == 'reports' %}active{% endif %}"
+     {% if request.blueprint == 'reports' %}aria-current="page"{% endif %}>
+    <span class="ico" aria-hidden="true">📊</span><span class="txt">รายงาน</span></a>
   <a href="{{ url_for('conditions.index') }}" class="{% if request.blueprint == 'conditions' %}active{% endif %}"
      {% if request.blueprint == 'conditions' %}aria-current="page"{% endif %}>
     <span class="ico" aria-hidden="true">📋</span><span class="txt">เงื่อนไขการเยี่ยม</span></a>

@@ -42,7 +42,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         app.config["SECRET_KEY"] = _secret_key(Path(app.instance_path))
 
     from . import (auth, booking, conditions, conflicts, db, eligibility, import_view, migrate, prisoners,
-                   relatives, rounds, rounds_admin, search, settings_view, thai)
+                   relatives, reports, rounds, rounds_admin, search, settings_view, thai)
 
     conn = db.connect(app.config["DATABASE"])
     try:
@@ -58,7 +58,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.register_blueprint(import_view.bp)
     app.register_blueprint(prisoners.bp)
     app.register_blueprint(conflicts.bp)
-    for mod in (booking, relatives, rounds_admin, conditions):
+    for mod in (booking, relatives, rounds_admin, conditions, reports):
         app.register_blueprint(mod.bp)
     app.add_template_filter(thai.thai_date, "thai_date")
     app.add_template_filter(thai.thai_time, "thai_time")

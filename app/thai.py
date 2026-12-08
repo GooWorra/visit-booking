@@ -37,3 +37,19 @@ def thai_datetime(value) -> str:
         return "-"
     dt = datetime.fromisoformat(str(value)).replace(tzinfo=timezone.utc).astimezone()
     return f"{thai_date(dt)} {dt:%H.%M} น."
+
+
+_LEAD_VOWELS = "เแโใไ"
+
+
+def sort_key(text: str | None) -> str:
+    """คีย์เรียงชื่อภาษาไทยแบบพจนานุกรมอย่างง่าย: สระหน้า (เ แ โ ใ ไ) เรียงตามพยัญชนะที่ตามมา"""
+    s = list(text or "")
+    i = 0
+    while i < len(s) - 1:
+        if s[i] in _LEAD_VOWELS:
+            s[i], s[i + 1] = s[i + 1], s[i]
+            i += 2
+        else:
+            i += 1
+    return "".join(s)

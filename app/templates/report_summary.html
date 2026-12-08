@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}รายงานสรุปยอดตามรอบ{% endblock %}
+{% block heading %}รายงานสรุปยอดตามรอบ{% endblock %}
+{% block content %}
+<p class="actions"><a class="btn btn-primary" href="{{ url_for('reports.roster_view') }}">รายชื่อแยกรอบ / ส่งออก Excel / พิมพ์</a></p>
+<ul class="stats">
+  <li><b>{{ data.total.prisoners }}</b>ผู้ต้องขังที่จอง</li>
+  <li><b>{{ data.total.relatives }}</b>ญาติ</li>
+  <li><b>{{ data.total.free }}</b>ที่ว่าง (จากโควตา {{ data.total.quota }})</li>
+</ul>
+<table class="cards">
+  <thead><tr><th>วันที่</th><th>รอบ</th><th>เวลา</th><th>ผู้ต้องขัง</th><th>ญาติ</th><th>โควตา</th><th>ที่ว่าง</th><th>สถานะรอบ</th><th>รายชื่อ</th></tr></thead>
+  <tbody>{% for r in data.rows %}
+  <tr><td data-label="วันที่">{{ r.visit_date|thai_date(weekday=true) }}</td><td data-label="รอบ">{{ r.label }}</td>
+    <td data-label="เวลา">{{ r.start_time|thai_time }}–{{ r.end_time|thai_time }} น.</td>
+    <td data-label="ผู้ต้องขัง" class="num">{{ r.prisoners }}</td><td data-label="ญาติ" class="num">{{ r.relatives }}</td>
+    <td data-label="โควตา" class="num">{{ r.quota }}</td>
+    <td data-label="ที่ว่าง" class="num">{{ r.free }}{% if r.free == 0 %} (เต็ม){% endif %}</td>
+    <td data-label="สถานะรอบ">{% if r.active %}<span class="tag tag-active">✔ เปิดรับจอง</span>{% else %}<span class="tag tag-closed">✖ ปิดรับจอง</span>{% endif %}</td>
+    <td data-label="รายชื่อ"><a href="{{ url_for('reports.roster_view', round=r.id) }}">ดูรายชื่อ</a></td></tr>
+  {% else %}<tr><td colspan="9">ยังไม่มีรอบ</td></tr>{% endfor %}</tbody>
+  {% if data.rows %}<tfoot><tr class="total"><td data-label="รวม" colspan="3"><b>รวมทุกรอบ</b></td>
+    <td data-label="ผู้ต้องขัง" class="num"><b>{{ data.total.prisoners }}</b></td><td data-label="ญาติ" class="num"><b>{{ data.total.relatives }}</b></td>
+    <td data-label="โควตา" class="num"><b>{{ data.total.quota }}</b></td><td data-label="ที่ว่าง" class="num"><b>{{ data.total.free }}</b></td><td colspan="2"></td></tr></tfoot>{% endif %}
+</table>
+<p class="hint">นับเฉพาะการจองที่ยังมีผล (ไม่นับที่ยกเลิกแล้ว) · ที่ว่าง = โควตา − ผู้ต้องขังที่จอง</p>
+{% endblock %}
