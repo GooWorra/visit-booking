@@ -14,9 +14,12 @@ def raw():
 
 def test_default_settings_match_brief(settings):
     s = settings
-    assert s.grade_order == ("ชั้นเยี่ยม", "ชั้นดีมาก", "ชั้นดี", "ชั้นกลาง", "ชั้นปรับปรุง", "ชั้นปรับปรุงมาก")
+    assert s.grade_order == ("ชั้นเยี่ยม", "ชั้นดีมาก", "ชั้นดี", "ชั้นกลาง", "ชั้นต้องปรับปรุง", "ชั้นต้องปรับปรุงมาก")
     assert s.grade_minimum == "ชั้นดี"
-    assert s.open_types == ("นักโทษเด็ดขาด",) and len(s.prisoner_types) == 4
+    assert s.open_types == ("นักโทษเด็ดขาด",)
+    # สะกดตามไฟล์ Excel จริง (ตรวจ 8 ธ.ค. 2569)
+    assert s.prisoner_types == ("นักโทษเด็ดขาด", "ผู้ต้องขังระหว่าง อุทธรณ์-ฎีกา",
+                                "ผู้ต้องขังระหว่าง ไต่สวน-พิจารณา", "ผู้ต้องขังระหว่าง สอบสวน")
     assert s.quota_per_round == 80 and s.max_relatives == 5
     assert s.channels == ("ที่เรือนจำ", "โทรศัพท์", "เพจ")
     assert s.wards == ("2", "3", "4", "5", "7", "8", "9", "10")

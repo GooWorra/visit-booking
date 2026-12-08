@@ -14,14 +14,14 @@ def test_open_when_type_and_grade_ok(settings, grade):
     assert e.status == OPEN and e.can_book and e.label == "เปิดรับจองได้" and e.reasons == []
 
 
-@pytest.mark.parametrize("grade", ["ชั้นกลาง", "ชั้นปรับปรุง", "ชั้นปรับปรุงมาก"])
+@pytest.mark.parametrize("grade", ["ชั้นกลาง", "ชั้นต้องปรับปรุง", "ชั้นต้องปรับปรุงมาก"])
 def test_grade_below_minimum(settings, grade):
     e = check(settings, TYPE, grade)
     assert e.status == BLOCKED and e.label == "ไม่ผ่านเกณฑ์"
     assert e.reasons == [f"{grade} ต่ำกว่าเกณฑ์ (ต้องชั้นดีขึ้นไป)"]
 
 
-@pytest.mark.parametrize("grade", [None, ""])
+@pytest.mark.parametrize("grade", [None, "", "ยังไม่ระบุชั้น"])
 def test_no_grade(settings, grade):
     e = check(settings, TYPE, grade)
     assert e.status == BLOCKED and e.reasons == ["ยังไม่ระบุชั้น (ต้องชั้นดีขึ้นไป)"]
@@ -33,13 +33,13 @@ def test_unknown_grade(settings):
 
 
 def test_type_not_open(settings):
-    e = check(settings, "คนฝาก", "ชั้นดี")
+    e = check(settings, "ผู้ต้องขังระหว่าง สอบสวน", "ชั้นดี")
     assert e.status == BLOCKED
-    assert e.reasons == ["ประเภท “คนฝาก” ไม่เปิดรับจอง (เปิดรับเฉพาะ: นักโทษเด็ดขาด)"]
+    assert e.reasons == ["ประเภท “ผู้ต้องขังระหว่าง สอบสวน” ไม่เปิดรับจอง (เปิดรับเฉพาะ: นักโทษเด็ดขาด)"]
 
 
 def test_all_reasons_listed(settings):
-    e = check(settings, "คนฝาก", None)
+    e = check(settings, "ผู้ต้องขังระหว่าง สอบสวน", None)
     assert len(e.reasons) == 2
 
 
@@ -67,11 +67,12 @@ def test_missing_ward_is_note_not_reason(settings):
 
 
 def test_pending_review_note(settings):
+    # ผู้ใช้ยืนยัน 8 ธ.ค. 2569: รอตรวจสอบยังจองได้
     e = check(settings, TYPE, "ชั้นดี", pending_review=True, ward="2")
     assert e.status == OPEN and "รอตรวจสอบ" in e.notes[0]
 
 
 def test_threshold_from_config_no_code_change(settings):
-    s = replace(settings, grade_minimum="ชั้นกลาง", open_types=("นักโทษเด็ดขาด", "คนฝาก"))
-    assert check(s, "คนฝาก", "ชั้นกลาง").status == OPEN
-    assert check(s, TYPE, "ชั้นปรับปรุง").reasons == ["ชั้นปรับปรุง ต่ำกว่าเกณฑ์ (ต้องชั้นกลางขึ้นไป)"]
+    s = replace(settings, grade_minimum="ชั้นกลาง", open_types=("นักโทษเด็ดขาด", "ผู้ต้องขังระหว่าง สอบสวน"))
+    assert check(s, "ผู้ต้องขังระหว่าง สอบสวน", "ชั้นกลาง").status == OPEN
+    assert check(s, TYPE, "ชั้นต้องปรับปรุง").reasons == ["ชั้นต้องปรับปรุง ต่ำกว่าเกณฑ์ (ต้องชั้นกลางขึ้นไป)"]

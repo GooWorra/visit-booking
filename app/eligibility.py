@@ -27,7 +27,7 @@ class Eligibility:
 
 
 def grade_label(grade: str | None) -> str:
-    return grade if grade else NO_GRADE
+    return grade if grade and grade.strip() else NO_GRADE
 
 
 def booking_text(b: dict) -> str:
@@ -49,7 +49,7 @@ def check(s: Settings, ptype: str | None, grade: str | None, *,
         reasons.append(f"ประเภท “{ptype}” ไม่เปิดรับจอง (เปิดรับเฉพาะ: {', '.join(s.open_types)})")
 
     need = f"ต้อง{s.grade_minimum}ขึ้นไป"
-    if not grade:
+    if not grade or grade.strip() == NO_GRADE:  # Excel ใช้คำว่า "ยังไม่ระบุชั้น"
         reasons.append(f"{NO_GRADE} ({need})")
     else:
         rank = s.grade_rank(grade)
