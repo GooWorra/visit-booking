@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./instance/**)",
+      "Read(**/*.db)",
+      "Read(**/*.db-wal)",
+      "Read(**/*.db-shm)",
+      "Read(**/*.sqlite)",
+      "Read(**/*.xlsx)",
+      "Read(**/*.xls)",
+      "Read(**/*.csv)",
+      "Read(**/backups/**)",
+      "Read(**/visit-backups/**)",
+      "Bash(sqlite3:*)"
+    ]
+  }
+}

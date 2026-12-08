@@ -159,6 +159,16 @@ powershell -ExecutionPolicy Bypass -File deploy\uninstall.ps1 -DryRun
 powershell -ExecutionPolicy Bypass -File deploy\uninstall.ps1
 ```
 
+## 9.1 ติดตั้งโดยให้ Claude Code ช่วย (ไม่บังคับ)
+
+Claude Code ส่งเนื้อหาไฟล์ที่อ่านไปประมวลผลนอกเครื่อง จึง **ต้องให้ช่วยติดตั้งก่อนนำเข้าข้อมูลจริง** และใน repo มีกฎ `.claude/settings.json` ห้ามอ่าน `instance/`, ไฟล์ `.db`, Excel, CSV และโฟลเดอร์สำรอง (อย่าลบกฎนี้)
+
+1. ติดตั้ง Git, GitHub CLI แล้ว `gh auth login` ด้วยบัญชีเจ้าของ repo (repo เป็น private)
+2. เปิด Claude Code แบบ Run as administrator แล้วสั่ง เช่น
+   > clone GooWorra/visit-booking ไปที่ C:\visit-booking แล้วติดตั้งตาม docs/install.md ให้รัน -DryRun ให้ดูก่อน ถามก่อนดาวน์โหลดหรือแก้ระบบทุกครั้ง
+3. ส่วนที่ทำเองเสมอ: ตั้งรหัสผ่านบัญชีจริง (`create_user.py`), นำเข้า Excel จริง, คัดลอกไฟล์สำรองไปสื่อแยก
+4. ถ้าภายหลังให้ Claude ช่วยแก้ปัญหา ให้คัดลอกข้อความจาก `instance\logs\service.log` หรือผล `Get-Service` / `Get-ScheduledTaskInfo` ไปให้ อย่าให้เปิดฐานข้อมูลหรือไฟล์สำรอง
+
 ## 10. รายการตรวจสอบบนเครื่องจริง (ทำครั้งแรกหลังติดตั้ง)
 
 **บริการและเครือข่าย**
