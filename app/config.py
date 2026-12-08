@@ -41,6 +41,9 @@ class Settings:
     round_start: date
     round_end: date
     periods: tuple[Period, ...]
+    backup_dir: str = ""          # ว่าง = <โฟลเดอร์ฐานข้อมูล>/backups
+    backup_min_free_mb: int = 2048
+    backup_max_age_hours: int = 36
 
     def grade_rank(self, grade: str) -> int | None:
         """0 = สูงสุด, None = ไม่รู้จัก"""
@@ -113,6 +116,13 @@ def parse(raw: dict) -> Settings:
     if not periods:
         raise ConfigError("ต้องมีอย่างน้อย 1 รอบใน rounds.periods")
 
+    bkp = raw.get("backup", {})
+    bdir = bkp.get("dir", "")
+    if not isinstance(bdir, str):
+        raise ConfigError("backup.dir ต้องเป็นข้อความ")
+    bextra = {k: _pos_int(bkp, k2, "backup") for k, k2 in
+              (("backup_min_free_mb", "min_free_mb"), ("backup_max_age_hours", "max_age_hours")) if k2 in bkp}
+
     return Settings(
         idle_timeout_minutes=_pos_int(sec, "idle_timeout_minutes", "security"),
         grade_order=order,
@@ -130,6 +140,8 @@ def parse(raw: dict) -> Settings:
         round_start=start,
         round_end=end,
         periods=tuple(periods),
+        backup_dir=bdir.strip(),
+        **bextra,
     )
 
 

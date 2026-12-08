@@ -8,6 +8,7 @@
 - `app/__init__.py` create_app · `run.py` เซิร์ฟเวอร์ Waitress
 - `app/migrations/NNNN_name.up.sql` / `.down.sql` + `app/migrate.py` (ทุก migration ต้องย้อนกลับได้)
 - `config/settings.toml` ค่าที่เปลี่ยนได้ทั้งหมด (เกณฑ์ชั้น ประเภทที่เปิดรับ โควตา รอบ แดน ช่องทาง เหตุผลยกเลิก)
+- `deploy/*.ps1` ติดตั้งบริการ NSSM + firewall + Task Scheduler (`-DryRun` ไม่แก้ระบบ) · คู่มือ `docs/install.md`
 - ฟีเจอร์ละไฟล์ใน `app/` และเทสละไฟล์ใน `tests/test_<feature>.py`
 
 ## คำสั่ง

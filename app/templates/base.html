@@ -8,32 +8,41 @@
 </head>
 <body class="{% if g.user %}has-nav{% endif %}">
 {% if g.user %}
+{% set bp = request.blueprint %}
+{% macro item(endpoint, bps, ico, label, short, cls='') -%}
+  <a href="{{ url_for(endpoint) }}" title="{{ label }}" class="{{ cls }}{% if bp in bps %} active{% endif %}"
+     {% if bp in bps %}aria-current="page"{% endif %}>
+    <span class="ico" aria-hidden="true">{{ ico }}</span><span class="txt">{{ label }}</span><span class="txt-s" aria-hidden="true">{{ short }}</span></a>
+{%- endmacro %}
+{% macro logout(cls) -%}
+  <form method="post" action="{{ url_for('auth.logout') }}" class="logout {{ cls }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" title="ออกจากระบบ"><span class="ico" aria-hidden="true">⏻</span><span class="txt">ออกจากระบบ</span><span class="txt-s" aria-hidden="true">ออก</span></button>
+  </form>
+{%- endmacro %}
 <nav class="sidenav" aria-label="เมนูหลัก">
   <div class="brand"><span class="ico" aria-hidden="true">🏛</span><span class="txt">จองเยี่ยมญาติ</span></div>
-  <a href="{{ url_for('search.index') }}" class="{% if request.blueprint in ('search', 'booking', 'relatives') %}active{% endif %}"
-     {% if request.blueprint in ('search', 'booking', 'relatives') %}aria-current="page"{% endif %}>
-    <span class="ico" aria-hidden="true">🔍</span><span class="txt">ค้นหาและตรวจสิทธิ</span></a>
-  <a href="{{ url_for('conflicts.index') }}" class="{% if request.blueprint == 'conflicts' %}active{% endif %}"
-     {% if request.blueprint == 'conflicts' %}aria-current="page"{% endif %}>
-    <span class="ico" aria-hidden="true">⚠</span><span class="txt">ตรวจสอบความขัดแย้ง</span></a>
-  <a href="{{ url_for('reports.index') }}" class="{% if request.blueprint == 'reports' %}active{% endif %}"
-     {% if request.blueprint == 'reports' %}aria-current="page"{% endif %}>
-    <span class="ico" aria-hidden="true">📊</span><span class="txt">รายงาน</span></a>
-  <a href="{{ url_for('conditions.index') }}" class="{% if request.blueprint == 'conditions' %}active{% endif %}"
-     {% if request.blueprint == 'conditions' %}aria-current="page"{% endif %}>
-    <span class="ico" aria-hidden="true">📋</span><span class="txt">เงื่อนไขการเยี่ยม</span></a>
+  {{ item('search.index', ('search', 'booking', 'relatives'), '🔍', 'ค้นหาและตรวจสิทธิ', 'ค้นหา') }}
+  {{ item('conflicts.index', ('conflicts',), '⚠', 'ตรวจสอบความขัดแย้ง', 'ขัดแย้ง') }}
+  {{ item('reports.index', ('reports',), '📊', 'รายงาน', 'รายงาน') }}
+  {{ item('conditions.index', ('conditions',), '📋', 'เงื่อนไขการเยี่ยม', 'เงื่อนไข') }}
   {% if g.user.role == 'admin' %}
-  <a href="{{ url_for('imports.index') }}" class="{% if request.blueprint == 'imports' %}active{% endif %}"
-     {% if request.blueprint == 'imports' %}aria-current="page"{% endif %}>
-    <span class="ico" aria-hidden="true">⇪</span><span class="txt">นำเข้า Excel</span></a>
-  <a href="{{ url_for('settings.index') }}" class="{% if request.blueprint in ('settings', 'rounds') %}active{% endif %}"
-     {% if request.blueprint in ('settings', 'rounds') %}aria-current="page"{% endif %}>
-    <span class="ico" aria-hidden="true">⚙</span><span class="txt">ตั้งค่า</span></a>
+  {{ item('imports.index', ('imports',), '⇪', 'นำเข้า Excel', 'นำเข้า', 'extra') }}
+  {{ item('settings.index', ('settings', 'rounds'), '⚙', 'ตั้งค่า', 'ตั้งค่า', 'extra') }}
+  {{ logout('extra') }}
+  {# มือถือ: เมนูล่างแสดง 4 ปุ่มหลัก + "อื่น ๆ" (ไม่ใช้ JavaScript) #}
+  <details class="more">
+    <summary class="{% if bp in ('imports', 'settings', 'rounds') %}active{% endif %}" title="เมนูอื่น ๆ">
+      <span class="ico" aria-hidden="true">☰</span><span class="txt-s">อื่น ๆ</span></summary>
+    <div class="more-menu">
+      {{ item('imports.index', ('imports',), '⇪', 'นำเข้า Excel', 'นำเข้า') }}
+      {{ item('settings.index', ('settings', 'rounds'), '⚙', 'ตั้งค่า', 'ตั้งค่า') }}
+      {{ logout('') }}
+    </div>
+  </details>
+  {% else %}
+  {{ logout('') }}
   {% endif %}
-  <form method="post" action="{{ url_for('auth.logout') }}" class="logout">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit"><span class="ico" aria-hidden="true">⏻</span><span class="txt">ออกจากระบบ</span></button>
-  </form>
 </nav>
 {% endif %}
 <main>
@@ -43,6 +52,9 @@
     <span class="who">{{ g.user.display_name }} · {{ ROLES[g.user.role] }}</span>
   </header>
   {% endif %}
+  {% for w in backup_warnings or [] %}
+  <p class="flash flash-warning" role="alert"><b>สำรองข้อมูล:</b> {{ w }}</p>
+  {% endfor %}
   {% for cat, msg in get_flashed_messages(with_categories=true) %}
   <p class="flash flash-{{ cat }}" role="status">{{ msg }}</p>
   {% endfor %}

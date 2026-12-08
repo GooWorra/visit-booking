@@ -29,5 +29,7 @@ table.roster { width: 100%; border-collapse: collapse; }
   .sheet + .sheet { break-before: page; }
   .roster thead { display: table-header-group; }
   .roster th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* หัวกระดาษที่ซ้ำในหน้าถัดไป: เว้นด้านบนให้สระบน/วรรณยุกต์ (ชื่อ เยี่ยม) ไม่ถูกวาดติดท้ายหน้าก่อน (Chrome/Edge) */
+  .roster th.pagehead { padding-top: 8px; }
 }
 @media (max-width: 767px) { .sheet { padding: 8px; } .tb-form label { flex: 1 1 100%; } }

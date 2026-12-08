@@ -66,6 +66,14 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.jinja_env.globals.update(csrf_token=auth.csrf_token, ROLES=auth.ROLES,
                                  STATUS=eligibility.STATUS_LABELS)
 
+    @app.context_processor
+    def backup_warnings():
+        from flask import g
+        if not (g.get("user") and g.user["role"] == "admin"):
+            return {}
+        from . import daily_backup
+        return {"backup_warnings": daily_backup.status(db.get_db(), app.config["SETTINGS"])}
+
     @app.errorhandler(403)
     def forbidden(_e):
         return render_template("error.html", code=403, message="บัญชีนี้ไม่มีสิทธิ์ใช้หน้านี้"), 403

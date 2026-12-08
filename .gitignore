@@ -7,3 +7,7 @@ backups/
 *.db
 *.db-wal
 *.db-shm
+
+# NSSM (ดาวน์โหลดเองบนเครื่องจริง ไม่เก็บใน repo)
+deploy/nssm.exe
+deploy/nssm/

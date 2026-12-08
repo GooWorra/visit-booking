@@ -24,6 +24,11 @@ py -3.12 -m venv .venv
 
 สร้างบัญชีจริง: `.venv\Scripts\python scripts\create_user.py <username> <ชื่อ> <admin|staff>`
 
+## ติดตั้งบนเครื่องจริง (บริการ Windows + สำรองรายวัน)
+
+ดู `docs/install.md` · สคริปต์ `deploy/install.ps1`, `deploy/uninstall.ps1` (มี `-DryRun`)
+สำรองเอง: `scripts/daily_backup.py` · คืนค่า: `scripts/restore_backup.py --list`
+
 ## migration
 
 ```powershell

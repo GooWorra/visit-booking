@@ -22,7 +22,9 @@ PENDING_MAX_AGE = 24 * 3600
 
 
 def backup_dir() -> Path:
-    return Path(current_app.config.get("BACKUP_DIR") or Path(current_app.config["DATABASE"]).parent / "backups")
+    from .daily_backup import resolve_backup_dir
+    return resolve_backup_dir(current_app.config["DATABASE"], current_app.config["SETTINGS"],
+                              current_app.config.get("BACKUP_DIR"))
 
 
 def _pending_dir() -> Path:

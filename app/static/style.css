@@ -62,10 +62,11 @@ ul.notes { color: var(--muted); font-size: .95rem; }
 dl.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; background: var(--card); padding: 14px; border-radius: 8px; }
 dl.kv dt { font-weight: 700; } dl.kv dd { margin: 0; }
 
-/* แท็บเล็ต: เมนูย่อเหลือไอคอน */
-@media (max-width: 1023px) {
+/* แท็บเล็ต (768–1199px รวมแท็บเล็ตแนวนอน 1024): เมนูย่อเหลือไอคอน */
+@media (max-width: 1199px) {
   :root { --nav-w: 64px; }
-  .sidenav .txt { display: none; }
+  /* ซ่อนแบบยังอ่านได้ด้วยโปรแกรมอ่านหน้าจอ (ชื่อเต็มอยู่ใน title ด้วย) */
+  .sidenav .txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .sidenav a, .sidenav button, .sidenav .brand { justify-content: center; padding: 12px 0; }
 }
 
@@ -91,7 +92,7 @@ dl.kv dt { font-weight: 700; } dl.kv dd { margin: 0; }
 /* เฟส 2: ฟอร์ม นำเข้า ความขัดแย้ง */
 .panel { background: var(--card); padding: 14px 16px; border-radius: 8px; margin-bottom: 16px; }
 .panel h2 { margin-top: 0; }
-.form-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.form-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
 .form-grid label, .stack label { display: grid; gap: 4px; font-weight: 600; }
 .stack { display: grid; gap: 12px; max-width: 640px; }
 .check { display: flex !important; gap: 8px; align-items: center; font-weight: 600; }
@@ -133,16 +134,29 @@ textarea.big { min-height: 320px; width: 100%; }
   .actions .btn, .actions button { flex: 1 1 auto; text-align: center; }
 }
 @media print { .sidenav, .actions, form { display: none !important; } body.has-nav main { margin: 0; } }
+/* เฟส 5: เมนูมือถือใช้ชื่อสั้น ผู้ดูแลมีปุ่ม "อื่น ๆ" แทนการบีบ 7 ปุ่ม */
+.sidenav .txt-s, .sidenav details.more { display: none; }
 @media (max-width: 767px) {
-  .sidenav a, .sidenav form.logout { flex: 1 1 0; min-width: 0; }
-  .sidenav a, .sidenav button { font-size: .7rem; line-height: 1.25; }
-  .sidenav .txt { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+  .sidenav > a, .sidenav > form.logout, .sidenav > details.more { flex: 1 1 0; min-width: 0; }
+  .sidenav a, .sidenav button, .sidenav summary { font-size: .8rem; line-height: 1.25; }
+  .sidenav .txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sidenav .txt-s { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+  .sidenav > .extra { display: none !important; }
+  .sidenav details.more { display: block; position: relative; }
+  .sidenav summary { list-style: none; display: flex; flex-direction: column; align-items: center; color: #e0f2fe; padding: 6px; border-radius: 6px; cursor: pointer; height: 100%; justify-content: center; }
+  .sidenav summary::-webkit-details-marker { display: none; }
+  .sidenav summary.active, .sidenav details[open] summary { background: #fff; color: var(--primary-dark); font-weight: 700; }
+  .sidenav .more-menu { position: fixed; right: 6px; bottom: 70px; min-width: 200px; background: #fff; border-radius: 10px; box-shadow: 0 4px 18px rgba(0,0,0,.25); padding: 6px; display: grid; gap: 2px; }
+  .sidenav .more-menu a, .sidenav .more-menu button { flex-direction: row; gap: 10px; font-size: 1rem; color: var(--primary-dark); padding: 12px; }
+  .sidenav .more-menu a.active { background: #e0f2fe; }
+  .sidenav .more-menu .txt { position: static; width: auto; height: auto; clip: auto; }
+  .sidenav .more-menu .txt-s { display: none; }
 }
 
 /* เฟส 4: รายงาน */
 td.num { font-variant-numeric: tabular-nums; }
 tfoot tr.total td { background: #e0f2fe; }
-fieldset.round-list { border: 1px solid var(--line); border-radius: 6px; display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+fieldset.round-list { border: 1px solid var(--line); border-radius: 6px; display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); min-width: 0; }
 fieldset.round-list legend { font-weight: 700; padding: 0 6px; }
 fieldset.round-list .check { font-weight: 400; }
 .roster-round h2 { margin: 20px 0 0; }
@@ -156,3 +170,14 @@ table.roster tbody.prisoner + tbody.prisoner tr:first-child td { border-top: 2px
   table.cards tfoot td:empty { display: none; }
 }@media (max-width: 767px) { table.cards td > .tag { justify-self: start; } }
 @media (min-width: 768px) { table.cards td[data-label="วันที่"], table.cards td[data-label="เวลา"] { white-space: nowrap; } }
+input, select, textarea { max-width: 100%; }
+
+/* เฟส 5: แท็บเล็ต ตารางไม่ล้นจอ (ตัดบรรทัดชื่อ ลดช่องไฟ) */
+@media (min-width: 768px) and (max-width: 1279px) {
+  main { padding: 14px 14px 28px; }
+  table.cards { font-size: .9rem; }
+  table.cards th, table.cards td { padding: 8px 5px; }
+  table.cards .badge { white-space: normal; text-align: center; }
+  table.cards .name, table.cards td.mono { white-space: normal; }
+  td[data-label^="เหตุผล"] { min-width: 11em; }
+}
