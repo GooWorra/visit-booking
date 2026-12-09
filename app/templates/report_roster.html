@@ -15,6 +15,8 @@
     <div class="stack"><label>ขนาดตัวอักษร <select name="font">{% for k, v in fonts.items() %}<option value="{{ k }}" {% if k == 'medium' %}selected{% endif %}>{{ v[0] }}</option>{% endfor %}</select></label>
       <label>แนวกระดาษ A4 <select name="orient">{% for k, v in orientations.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
       <div class="actions"><button type="submit" formaction="{{ url_for('reports.print_preview') }}">🖶 ตัวอย่างการพิมพ์</button></div></div>
+    <div class="stack"><p class="muted">แบบฟอร์มจองเยี่ยม A5 (A4 แนวนอน ฉีกครึ่ง) 1 แผ่นต่อการจอง</p>
+      <div class="actions"><button type="submit" formaction="{{ url_for('reports.form_print') }}">🖶 พิมพ์แบบฟอร์มจองเยี่ยม</button></div></div>
   </div>
   <p class="hint">ไม่มีชั้นของผู้ต้องขัง · เรียงตามแดน แล้วชื่อ · ทุกการส่งออกและการพิมพ์ถูกบันทึกประวัติ</p>
 </form>

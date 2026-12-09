@@ -15,6 +15,7 @@
     <label>เลขประจำตัวประชาชน (ไม่บังคับ)<input name="national_id" value="{{ rel.national_id|nid }}" inputmode="numeric" maxlength="17" placeholder="1-2345-67890-12-3" autocomplete="off"></label>
     <label>ความสัมพันธ์ <span class="req">*</span><input name="relationship" value="{{ rel.relationship or '' }}" required maxlength="100" list="rel-list" placeholder="เช่น บิดา มารดา ภรรยา บุตร"></label>
     <label>เบอร์โทร (ไม่บังคับ)<input name="phone" value="{{ rel.phone or '' }}" inputmode="tel" maxlength="20"></label>
+    <label class="span-2">ที่อยู่ (ไม่บังคับ · พิมพ์ในแบบฟอร์มจองเยี่ยม)<input name="address" value="{{ rel.address or '' }}" maxlength="300" placeholder="เช่น 99/9 หมู่ 9 ต.… อ.… จ.… 50000" autocomplete="off"></label>
     <label>จังหวัด
       <select name="province" id="province"><option value="">— ไม่ระบุ —</option>
         {% for p in provinces %}<option {% if p == rel.province %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>

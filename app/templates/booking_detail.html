@@ -17,7 +17,8 @@
     {% endif %}
   </dl>
   <div class="actions">
-    {% if b.status == 'active' %}<a class="btn" href="{{ url_for('booking.cancel_view', bid=b.id) }}">ยกเลิกการจอง</a>
+    {% if b.status == 'active' %}<a class="btn btn-primary" href="{{ url_for('reports.form_print', booking=b.id) }}">🖶 พิมพ์แบบฟอร์ม</a>
+    <a class="btn" href="{{ url_for('booking.cancel_view', bid=b.id) }}">ยกเลิกการจอง</a>
     {% else %}<a class="btn btn-primary" href="{{ url_for('booking.new', pid=b.prisoner_id) }}">รับจองใหม่</a>{% endif %}
     <a class="btn" href="{{ url_for('conditions.index') }}">เงื่อนไขการเยี่ยม</a>
     <a class="btn" href="{{ url_for('search.index', q=b.code) }}">กลับหน้าค้นหา</a>
@@ -33,7 +34,7 @@
     <td data-label="เลขประจำตัวประชาชน" class="mono nid">{{ r.national_id|nid or '-' }}</td>
     <td data-label="ความสัมพันธ์">{{ r.relationship }}</td>
     <td data-label="เบอร์โทร" class="mono">{{ r.phone or '-' }}</td>
-    <td data-label="ที่อยู่">{% if r.district %}อ.{{ r.district }} {% endif %}{% if r.province %}จ.{{ r.province }}{% else %}-{% endif %}</td>
+    <td data-label="ที่อยู่">{% if r.address %}{{ r.address }}{% elif r.district or r.province %}{% if r.district %}อ.{{ r.district }} {% endif %}{% if r.province %}จ.{{ r.province }}{% endif %}{% else %}-{% endif %}</td>
     <td data-label="ผู้ประสานงานหลัก">{% if r.is_primary %}<span class="tag tag-primary">★ ผู้ประสานงานหลัก</span>{% elif b.status == 'active' %}
       <form method="post" action="{{ url_for('relatives.primary_view', bid=b.id, rid=r.id) }}" class="inline">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">ตั้งเป็นผู้ประสานงานหลัก</button></form>{% else %}-{% endif %}</td>

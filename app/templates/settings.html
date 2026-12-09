@@ -14,6 +14,20 @@
   <dt>เหตุผลยกเลิก</dt><dd>{{ s.cancel_reasons|join(', ') }}</dd>
   <dt>หมดเวลาเมื่อไม่ใช้งาน</dt><dd>{{ s.idle_timeout_minutes }} นาที</dd>
 </dl>
+<section class="panel" id="signers">
+  <h2>ผู้ลงนามในแบบฟอร์มจองเยี่ยม (A5)</h2>
+  <p class="hint">แก้แล้วมีผลกับการพิมพ์ครั้งถัดไปทันที · เว้นว่างได้ (พิมพ์เป็นเส้นจุดให้เขียนเอง) · ประวัติการแก้เก็บไว้ในระบบ</p>
+  <form method="post" action="{{ url_for('settings.signers_save') }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+    {% for key, (label, default, multi) in signer_fields.items() %}
+      <label>{{ label }}{% if multi %}<textarea name="{{ key }}" rows="2" maxlength="300">{{ signers[key] }}</textarea>
+        {% else %}<input name="{{ key }}" value="{{ signers[key] }}" maxlength="300" autocomplete="off">{% endif %}</label>
+    {% endfor %}
+    </div>
+    <div class="actions"><button type="submit" class="primary">บันทึกผู้ลงนาม</button></div>
+  </form>
+</section>
 <h2>รอบเยี่ยม</h2>
 <p class="actions"><a class="btn btn-primary" href="{{ url_for('rounds.index') }}">ตั้งค่าวันและรอบ</a> <a class="btn" href="{{ url_for('rounds.wards') }}">กำหนดแดนแบบกลุ่ม</a></p>
 <table class="cards">

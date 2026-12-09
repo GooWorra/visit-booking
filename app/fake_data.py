@@ -122,6 +122,9 @@ def _booking(conn, rng, s, pid, rid, uid, stats, cancel=None, note=None):
              rng.choice(RELATIONSHIPS), f"0{rng.randint(6, 9)}{rng.randint(0, 99999999):08d}" if rng.random() < .8 else None,
              prov, rng.choice(PLACES[prov]), int(i == primary)))
         stats["relatives"] += 1
+    # ที่อยู่เต็มปลอม ~ครึ่งหนึ่ง (ไม่ใช้ rng เพื่อไม่ให้ลำดับสุ่มเดิมเปลี่ยน)
+    conn.execute("UPDATE relatives SET address = (id % 97 + 1) || '/' || (id % 9 + 1) || ' หมู่ ' || (id % 12 + 1) "
+                 "|| ' ต.ทดสอบ อ.' || district || ' จ.' || province WHERE booking_id = ? AND id % 2 = 0", (bid,))
     stats["bookings"] += 1
     if cancel:
         conn.execute("UPDATE bookings SET status = 'cancelled', cancelled_at = datetime('now'), cancelled_by = ?, "

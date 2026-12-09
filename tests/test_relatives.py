@@ -152,3 +152,17 @@ def test_nid_warnings_but_saved(staff, conn, settings, bid):
                         (bid,)).fetchone()[0] == 2
     form_page = staff.get(f"/bookings/{bid}/relatives/new").get_data(as_text=True)
     assert 'name="national_id"' in form_page and "ไม่บังคับ" in form_page
+
+
+def test_address_optional_and_shown(conn, settings, bid, staff):
+    d = relatives.clean(settings, form(address="  99/9  หมู่ 9 ต.ทดสอบ  "))
+    assert d["address"] == "99/9 หมู่ 9 ต.ทดสอบ"
+    assert relatives.clean(settings, form())["address"] is None
+    with pytest.raises(RelativeError, match="ที่อยู่ยาวเกินไป"):
+        relatives.clean(settings, form(address="ก" * 301))
+    rid = relatives.add(conn, settings, bid, d, user_id=1)
+    html = staff.get(f"/bookings/{bid}").get_data(as_text=True)
+    assert "99/9 หมู่ 9 ต.ทดสอบ" in html
+    assert 'name="address"' in staff.get(f"/bookings/{bid}/relatives/{rid}").get_data(as_text=True)
+    relatives.update(conn, settings, bid, rid, relatives.clean(settings, form(address="")), user_id=1)
+    assert "อ.สันทราย จ.เชียงใหม่" in staff.get(f"/bookings/{bid}").get_data(as_text=True)

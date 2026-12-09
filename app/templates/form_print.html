@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>พิมพ์แบบฟอร์มจองเยี่ยม</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='form_print.css') }}">
+</head>
+<body>
+{#- แบบฟอร์มจองเยี่ยมญาติใกล้ชิด A5: กระดาษ A4 แนวนอน 1 แผ่นต่อการจอง ซ้าย–ขวาเหมือนกัน ฉีกตามเส้นปะ -#}
+{% macro dots(v, cls='') -%}<span class="f {{ cls }}">{{ v if v else '' }}</span>{%- endmacro %}
+{% macro lines(text) -%}{% for ln in (text or '').split('\n') %}{{ ln }}{% if not loop.last %}<br>{% endif %}{% endfor %}{%- endmacro %}
+{% macro copy(it) -%}{% set r1 = it.rels[0] %}
+<section class="copy">
+  <p class="c">แบบฟอร์มจองเยี่ยมญาติใกล้ชิด ประจำปี พ.ศ. {{ it.visit.year }}</p>
+  <p class="c">เรือนจำกลางเชียงใหม่</p>
+  <p class="r">วันที่ {{ it.visit.date }}&nbsp;&nbsp; ลำดับที่ {{ dots(it.no ~ ' / ' ~ it.id, 'no') }}</p>
+  <div class="line"><span class="lbl">เรื่อง</span><span>ขออนุญาตเยี่ยมญาติใกล้ชิด</span></div>
+  <div class="line"><span class="lbl">เรียน</span><span>ผู้บัญชาการเรือนจำกลางเชียงใหม่</span></div>
+  <div class="line ind first">ข้าพเจ้า{{ dots(r1.name if r1, 'grow gap') }}เลขบัตรประชาชน{{ dots(r1.nid if r1, 'gap nid') }}</div>
+  <div class="line">ที่อยู่{{ dots(r1.address if r1, 'grow gap addr') }}เป็น{{ dots(r1.relationship if r1, 'gap relw') }}</div>
+  <div class="line">เบอร์โทรศัพท์ที่สามารถติดต่อได้{{ dots(r1.phone if r1, 'gap phone') }}รวมผู้ขออนุญาตเข้าเยี่ยม จำนวน{{ dots(it.relatives|length, 'gap cnt') }}คน ดังนี้</div>
+  <div class="rel">
+  {% for x in it.rels[1:] %}
+    <span>{{ loop.index + 1 }}.</span>{{ dots(x.name if x) }}<span>เลขประจำตัวประชาชน</span>{{ dots(x.nid if x) }}<span>เป็น</span>{{ dots(x.relationship if x) }}
+  {% endfor %}
+  </div>
+  <div class="line">มีความประสงค์ขออนุญาตเยี่ยมผู้ต้องขังชื่อ น.ช.{{ dots(it.full_name, 'grow gap') }}</div>
+  <div class="visit"><b>{{ it.visit.day }}</b><br><b>{{ it.visit.time }}</b> <span class="ward">(ผู้ต้องขังแดน {{ it.ward or '.....' }})</span></div>
+  <p class="para">จึงเรียนมาเพื่อโปรดพิจารณาอนุญาต โดยข้าพเจ้าและคณะผู้เข้าเยี่ยมจะปฏิบัติตามคำแนะนำของเจ้าหน้าที่ และกฎระเบียบของเรือนจำกลางเชียงใหม่ทุกประการ หากข้าพเจ้าและคณะผู้เข้าเยี่ยมไม่ปฏิบัติตามกฎระเบียบดังกล่าว ยินดีให้ดำเนินการตามกฎระเบียบ กฎหมายทั้งทางแพ่งและทางอาญา ขอแสดงความนับถือ</p>
+  <div class="sign c">
+    <p>(ลงชื่อ)..................................................ผู้ขอเยี่ยม</p>
+    <p>(&nbsp;<span class="blank"></span>&nbsp;)</p>
+  </div>
+  <div class="two">
+    <div><p>เรียน หัวหน้าฝ่ายทัณฑปฏิบัติ</p><p class="sub">- ตรวจสอบหลักฐานแล้วถูกต้อง</p><p class="sig">(ลงชื่อ)....................................</p>
+      <p class="c">(....................................)</p><p class="c">เจ้าหน้าที่ตรวจสอบหลักฐาน/รับรอง</p></div>
+    <div><p>เรียน ผู้บัญชาการเรือนจำฯ</p><p class="sub">- เห็นควรอนุญาต</p><p class="sig">(ลงชื่อ)....................................</p>
+      <p class="c">({{ signers.head_name or '....................................' }})</p><p class="c">{{ lines(signers.head_position) }}</p></div>
+  </div>
+  <div class="bottom">
+    <div class="c">
+      <p class="choice"><span class="circle"></span>อนุญาต <span class="circle"></span>ไม่อนุญาต</p>
+      <p class="sig2">(ลงชื่อ)......................................ผู้อนุญาต</p>
+      <p>({{ signers.approver_name or '....................................' }})</p>
+      <p class="pos">{{ lines(signers.approver_position) }}</p>
+    </div>
+    <div class="count">
+      <div>ผู้ใหญ่ ชาย ...... หญิง ...... คน</div>
+      <div>เด็ก &nbsp;&nbsp;&nbsp;ชาย ...... หญิง ...... คน</div>
+      <div class="total">รวม <span>............ คน</span></div>
+    </div>
+  </div>
+</section>
+{%- endmacro %}
+<div class="toolbar no-print">
+  <div class="tb-form">
+    {% if booking_id %}<a class="btn" href="{{ url_for('booking.detail', bid=booking_id) }}">‹ กลับ</a>
+    {% else %}<a class="btn" href="{{ url_for('reports.roster_view', round=ids) }}">‹ กลับ</a>{% endif %}
+    <button type="button" class="primary" id="do-print"{% if not items %} disabled{% endif %}>🖶 พิมพ์ {{ items|length }} แผ่น</button>
+  </div>
+  <p class="tb-hint">กระดาษ A4 แนวนอน · 1 แผ่นต่อการจอง ซ้าย–ขวาเหมือนกัน ฉีกตามเส้นปะ ✂ · ตั้งค่าเครื่องพิมพ์: ขนาดจริง (100%) ปิด “ส่วนหัวและส่วนท้าย”
+    · ชื่อผู้ลงนามแก้ได้ที่หน้าตั้งค่า (ผู้ดูแล)</p>
+</div>
+{% for it in items %}
+<div class="sheet">{{ copy(it) }}<div class="cut" aria-hidden="true"><span class="t">✂</span><span class="b">✂</span></div>{{ copy(it) }}</div>
+{% else %}<p class="empty">ไม่มีการจองในรอบที่เลือก</p>{% endfor %}
+<form id="print-log" hidden>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if booking_id %}<input type="hidden" name="booking" value="{{ booking_id }}">{% endif %}
+  {% for i in ids %}<input type="hidden" name="round" value="{{ i }}">{% endfor %}
+</form>
+<script src="{{ url_for('static', filename='report_print.js') }}" data-log="{{ url_for('reports.form_print_log') }}"></script>
+</body>
+</html>

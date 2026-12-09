@@ -15,9 +15,10 @@ from .db import get_db
 bp = Blueprint("relatives", __name__, url_prefix="/bookings/<int:bid>/relatives")
 
 GEO_PATH = Path(__file__).parent / "static" / "thai_geo.json"
-FIELDS = ("title", "first_name", "last_name", "national_id", "relationship", "phone", "province", "district",
-          "is_primary")
+FIELDS = ("title", "first_name", "last_name", "national_id", "relationship", "phone", "address", "province",
+          "district", "is_primary")
 MAX_LEN = 100
+ADDRESS_MAX = 300  # ที่อยู่เต็ม (ไม่บังคับ) ใช้พิมพ์ในแบบฟอร์มจองเยี่ยม ผู้ใช้ยืนยัน 9 ธ.ค. 2569
 
 
 class RelativeError(ValueError):
@@ -79,7 +80,9 @@ def clean(s, form) -> dict:
             raise RelativeError("กรุณาเลือกจังหวัดก่อนเลือกอำเภอ")
         if d["district"] not in geo()[d["province"]]:
             raise RelativeError(f"อำเภอ “{d['district']}” ไม่อยู่ในจังหวัด{d['province']}")
-    for k in ("phone", "province", "district"):
+    if len(d["address"]) > ADDRESS_MAX:
+        raise RelativeError(f"ที่อยู่ยาวเกินไป (ไม่เกิน {ADDRESS_MAX} ตัวอักษร)")
+    for k in ("phone", "address", "province", "district"):
         d[k] = d[k] or None
     d["is_primary"] = 1 if form.get("is_primary") in ("1", "on", "yes", 1, True) else 0
     return d

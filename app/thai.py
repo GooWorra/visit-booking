@@ -5,6 +5,8 @@ from datetime import date, datetime, timezone
 
 MONTHS_SHORT = ("ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
                 "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค.")
+MONTHS_FULL = ("มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+               "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม")
 WEEKDAYS = ("จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์")
 
 
@@ -24,6 +26,15 @@ def thai_date(value, weekday: bool = False) -> str:
         return "-"
     s = f"{d.day} {MONTHS_SHORT[d.month - 1]} {d.year + 543}"
     return f"{WEEKDAYS[d.weekday()]} {s}" if weekday else s
+
+
+def thai_date_long(value, weekday: bool = False) -> str:
+    """'2027-01-18' -> '18 มกราคม 2570' (weekday: 'วันจันทร์ที่ 18 มกราคม 2570') ใช้ในแบบฟอร์มที่พิมพ์"""
+    d = _to_date(value)
+    if d is None:
+        return "-"
+    s = f"{d.day} {MONTHS_FULL[d.month - 1]} {d.year + 543}"
+    return f"วัน{WEEKDAYS[d.weekday()]}ที่ {s}" if weekday else s
 
 
 def thai_time(hhmm: str) -> str:

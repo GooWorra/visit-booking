@@ -11,6 +11,7 @@ from flask import Blueprint, abort, g, render_template, request, send_file
 
 from . import audit, thai
 from .db import get_db
+from . import signers
 from .relatives import format_nid, full_name
 
 bp = Blueprint("reports", __name__, url_prefix="/reports")
@@ -68,6 +69,8 @@ def roster(conn, round_ids: list[int] | None = None) -> list[dict]:
             b["relatives"] = [{
                 "name": full_name(x), "nid": format_nid(x["national_id"]), "relationship": x["relationship"], "phone": x["phone"] or "",
                 "place": " / ".join(v for v in (x["province"], x["district"]) if v),
+                "address": x["address"] or " ".join(v for v in (x["district"] and f"อ.{x['district']}",
+                                                                 x["province"] and f"จ.{x['province']}") if v),
                 "primary": bool(x["is_primary"]),
             } for x in conn.execute("SELECT * FROM relatives WHERE booking_id = ? ORDER BY is_primary DESC, id",
                                     (b["id"],))]
@@ -158,4 +161,59 @@ def print_log():
     font = _choice("font", FONT_SIZES, "medium")
     orient = _choice("orient", ORIENTATIONS, "landscape")
     _audit_export("report_print", roster(get_db(), _selected_ids()), font=font, orient=orient)
+    return ("", 204)
+
+
+# ---------- แบบฟอร์มจองเยี่ยม A5 (A4 แนวนอน 2 ชุดซ้าย–ขวา ฉีกตรงกลาง) ผู้ใช้ยืนยันแบบ 9 ธ.ค. 2569 ----------
+def form_items(conn, round_ids: list[int] | None = None, booking_id: int | None = None) -> list[dict]:
+    """1 รายการต่อการจอง (เรียงเหมือนรายชื่อแยกรอบ ลำดับที่ = ลำดับในรอบ / เลขการจอง)"""
+    if booking_id is not None:
+        b = conn.execute("SELECT round_id, status FROM bookings WHERE id = ?", (booking_id,)).fetchone()
+        if b is None:
+            abort(404)
+        if b["status"] != "active":
+            abort(400, "การจองนี้ถูกยกเลิกแล้ว พิมพ์แบบฟอร์มไม่ได้")
+        round_ids = [b["round_id"]]
+    out = []
+    for gr in roster(conn, round_ids):
+        r = gr["round"]
+        visit = {"date": thai.thai_date_long(r["visit_date"]),
+                 "day": thai.thai_date_long(r["visit_date"], weekday=True),
+                 "time": f"{r['label']} เวลา {thai.thai_time(r['start_time'])}–{thai.thai_time(r['end_time'])} น.",
+                 "year": int(r["visit_date"][:4]) + 543}
+        for b in gr["bookings"]:
+            if booking_id is None or b["id"] == booking_id:
+                out.append({**b, "round_id": r["id"], "visit": visit, "rels": (b["relatives"] + [None] * 5)[:5]})
+    return out
+
+
+def _form_args() -> tuple[list[int], int | None]:
+    bid = request.values.get("booking")
+    if bid is not None:
+        try:
+            return [], int(bid)
+        except ValueError:
+            abort(400, "เลขการจองไม่ถูกต้อง")
+    return _selected_ids(), None
+
+
+def _audit_form(action: str, items: list[dict], ids, bid) -> None:
+    audit.record(get_db(), g.user["id"], action, "report", bid, rounds=sorted({i["round_id"] for i in items}),
+                 bookings=[i["id"] for i in items], relatives=sum(len(i["relatives"]) for i in items))
+
+
+@bp.route("/forms")
+def form_print():
+    ids, bid = _form_args()
+    conn = get_db()
+    items = form_items(conn, ids, bid)
+    _audit_form("report_form_preview", items, ids, bid)
+    return render_template("form_print.html", items=items, ids=ids, booking_id=bid, signers=signers.get_all(conn))
+
+
+@bp.route("/forms/log", methods=["POST"])
+def form_print_log():
+    """บันทึกเมื่อสั่งพิมพ์แบบฟอร์มจริง (เบราว์เซอร์เรียกตอน beforeprint)"""
+    ids, bid = _form_args()
+    _audit_form("report_form_print", form_items(get_db(), ids, bid), ids, bid)
     return ("", 204)
