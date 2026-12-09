@@ -15,7 +15,8 @@ from .db import get_db
 bp = Blueprint("relatives", __name__, url_prefix="/bookings/<int:bid>/relatives")
 
 GEO_PATH = Path(__file__).parent / "static" / "thai_geo.json"
-FIELDS = ("title", "first_name", "last_name", "relationship", "phone", "province", "district", "is_primary")
+FIELDS = ("title", "first_name", "last_name", "national_id", "relationship", "phone", "province", "district",
+          "is_primary")
 MAX_LEN = 100
 
 
@@ -29,11 +30,37 @@ def geo() -> dict[str, list[str]]:
     return json.loads(GEO_PATH.read_text(encoding="utf-8"))
 
 
+def nid_checksum_ok(nid: str) -> bool:
+    """หลักที่ 13 ของเลขประจำตัวประชาชน = (11 - ผลรวมถ่วงน้ำหนัก 12 หลักแรก mod 11) mod 10"""
+    total = sum(int(c) * (13 - i) for i, c in enumerate(nid[:12]))
+    return (11 - total % 11) % 10 == int(nid[12])
+
+
+def format_nid(nid) -> str:
+    """แสดงแบบ 1-2345-67890-12-3 (ค่าว่างแสดง "")"""
+    if not nid:
+        return ""
+    n = str(nid)
+    if len(n) != 13 or not n.isdigit():
+        return n
+    return f"{n[0]}-{n[1:5]}-{n[5:10]}-{n[10:12]}-{n[12]}"
+
+
+def clean_nid(raw) -> str | None:
+    n = re.sub(r"[\s\-]", "", raw or "")
+    if not n:
+        return None
+    if not re.fullmatch(r"\d{13}", n):
+        raise RelativeError("เลขประจำตัวประชาชนต้องเป็นตัวเลข 13 หลัก (ไม่บังคับ เว้นว่างได้)")
+    return n
+
+
 def clean(s, form) -> dict:
     def txt(k):
         return " ".join((form.get(k) or "").split())
 
-    d = {k: txt(k) for k in FIELDS if k != "is_primary"}
+    d = {k: txt(k) for k in FIELDS if k not in ("is_primary", "national_id")}
+    d["national_id"] = clean_nid(form.get("national_id"))
     if d["title"] not in s.relative_titles:
         raise RelativeError("กรุณาเลือกคำนำหน้า")
     for k, label in (("first_name", "ชื่อ"), ("last_name", "นามสกุล"), ("relationship", "ความสัมพันธ์")):
@@ -56,6 +83,30 @@ def clean(s, form) -> dict:
         d[k] = d[k] or None
     d["is_primary"] = 1 if form.get("is_primary") in ("1", "on", "yes", 1, True) else 0
     return d
+
+
+def _check_dup_in_booking(conn, bid: int, nid: str | None, rid: int | None) -> None:
+    if nid and conn.execute("SELECT 1 FROM relatives WHERE booking_id = ? AND national_id = ? AND id IS NOT ?",
+                            (bid, nid, rid)).fetchone():
+        raise RelativeError(f"เลขประจำตัวประชาชน {format_nid(nid)} ซ้ำกับญาติอีกคนในการจองนี้ (ข้อมูลนี้ยังไม่ถูกบันทึก)")
+
+
+def warnings_for(conn, bid: int, nid: str | None) -> list[str]:
+    """คำเตือนหลังบันทึก (ไม่ห้ามบันทึก ตามที่ผู้ใช้ตัดสิน 9 ธ.ค. 2569)"""
+    if not nid:
+        return []
+    out = []
+    if not nid_checksum_ok(nid):
+        out.append(f"เลขประจำตัวประชาชน {format_nid(nid)} หลักสุดท้ายไม่ถูกต้อง อาจพิมพ์ผิด กรุณาตรวจกับบัตรอีกครั้ง")
+    others = conn.execute(
+        "SELECT DISTINCT p.code FROM relatives r JOIN bookings b ON b.id = r.booking_id "
+        "JOIN prisoners p ON p.id = b.prisoner_id "
+        "WHERE r.national_id = ? AND r.booking_id <> ? AND b.status = 'active' ORDER BY p.code",
+        (nid, bid)).fetchall()
+    if others:
+        out.append(f"เลขประจำตัวประชาชน {format_nid(nid)} เป็นญาติของผู้ต้องขังรหัส "
+                   f"{', '.join(o[0] for o in others)} อยู่แล้ว (บันทึกแล้ว กรุณาตรวจสอบ)")
+    return out
 
 
 def list_for(conn, bid: int) -> list[dict]:
@@ -114,6 +165,7 @@ def add(conn, s, bid: int, data: dict, *, user_id: int) -> int:
     if n >= s.max_relatives:
         raise RelativeError(f"เพิ่มญาติคนที่ {n + 1} ไม่ได้: การจองหนึ่งครั้งมีญาติได้สูงสุด {s.max_relatives} คน "
                             "(ข้อมูลนี้ยังไม่ถูกบันทึก)")
+    _check_dup_in_booking(conn, bid, data["national_id"], None)
     try:
         rid = conn.execute(f"INSERT INTO relatives(booking_id, {', '.join(FIELDS)}) VALUES (?{', ?' * len(FIELDS)})",
                            (bid, *(data[k] if k != "is_primary" else 0 for k in FIELDS))).lastrowid
@@ -134,6 +186,7 @@ def update(conn, s, bid: int, rid: int, data: dict, *, user_id: int) -> dict:
     changes = {k: {"old": old[k], "new": data[k]} for k in FIELDS if old[k] != data[k]}
     if not changes:
         return {}
+    _check_dup_in_booking(conn, bid, data["national_id"], rid)
     if data["is_primary"] and not old["is_primary"]:
         _take_primary(conn, bid, rid, user_id)
     conn.execute(f"UPDATE relatives SET {', '.join(k + ' = ?' for k in FIELDS)} WHERE id = ?",
@@ -193,11 +246,14 @@ def new(bid: int):
     if request.method == "POST":
         rel = request.form.to_dict()
         try:
-            add(conn, s, bid, clean(s, request.form), user_id=g.user["id"])
+            data = clean(s, request.form)
+            add(conn, s, bid, data, user_id=g.user["id"])
         except RelativeError as e:
             error = str(e)
         else:
             flash("เพิ่มญาติแล้ว", "info")
+            for w in warnings_for(conn, bid, data["national_id"]):
+                flash(w, "warning")
             return redirect(url_for("booking.detail", bid=bid) + "#relatives")
     elif count >= s.max_relatives:
         error = f"ญาติครบ {s.max_relatives} คนแล้ว เพิ่มอีกไม่ได้ (ลบหรือแก้ไขคนเดิมแทน)"
@@ -217,11 +273,15 @@ def edit(bid: int, rid: int):
     if request.method == "POST":
         rel = request.form.to_dict() | {"id": rid}
         try:
-            changes = update(conn, s, bid, rid, clean(s, request.form), user_id=g.user["id"])
+            data = clean(s, request.form)
+            changes = update(conn, s, bid, rid, data, user_id=g.user["id"])
         except RelativeError as e:
             error = str(e)
         else:
             flash("บันทึกข้อมูลญาติแล้ว" if changes else "ไม่มีค่าที่เปลี่ยน", "info")
+            if "national_id" in changes:
+                for w in warnings_for(conn, bid, data["national_id"]):
+                    flash(w, "warning")
             return redirect(url_for("booking.detail", bid=bid) + "#relatives")
     return _render(b, rel, error, len(list_for(conn, bid)))
 

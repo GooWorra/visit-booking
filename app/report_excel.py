@@ -12,9 +12,10 @@ from . import thai
 from .reports import COLUMNS, flat_rows
 
 TITLE = "รายชื่อผู้มาเยี่ยมญาติใกล้ชิด"
-WIDTHS = {"ลำดับ": 7, "รหัสผู้ต้องขัง": 14, "ชื่อ–นามสกุลผู้ต้องขัง": 28, "แดน": 7, "ชื่อญาติ": 26,
+WIDTHS = {"ลำดับ": 7, "รหัสผู้ต้องขัง": 14, "ชื่อ–นามสกุลผู้ต้องขัง": 28, "แดน": 7, "ชื่อญาติ": 26, "เลขประจำตัวประชาชน": 19,
           "ความสัมพันธ์": 14, "เบอร์โทร": 13, "จังหวัด/อำเภอ": 26, "ผู้ประสานงานหลัก": 12, "ช่องทาง": 12,
           "วันที่": 22, "รอบ": 22}
+TEXT_COLS = {"รหัสผู้ต้องขัง", "เลขประจำตัวประชาชน", "เบอร์โทร"}
 _BAD = re.compile(r"[\[\]:*?/\\]")
 _HEAD_FILL = PatternFill("solid", fgColor="E0F2FE")
 _THIN = Side(style="thin", color="94A3B8")
@@ -47,6 +48,8 @@ def _table(ws, start_row: int, headers: list[str], rows: list[list]) -> None:
     for i, row in enumerate(rows, start_row + 1):
         for j, v in enumerate(row, 1):
             c = _put(ws, i, j, v)
+            if headers[j - 1] in TEXT_COLS:
+                c.number_format = "@"  # เก็บเป็นข้อความ ไม่ให้ Excel แปลงเป็นตัวเลข
             c.border, c.alignment = _BORDER, Alignment(vertical="top", wrap_text=True)
     ws.freeze_panes = ws.cell(row=start_row + 1, column=1)
     ws.print_title_rows = f"{start_row}:{start_row}"

@@ -100,6 +100,13 @@ def seed(conn, s: Settings, n: int = 300, rng_seed: int = 2570) -> dict:
     return stats
 
 
+def fake_nid(rng) -> str:
+    """เลขประจำตัวประชาชนปลอม: ขึ้นต้นด้วย 0 (ไม่มีบัตรจริงขึ้นต้น 0) หลักสุดท้ายคำนวณถูกต้อง"""
+    head = "0" + "".join(str(rng.randint(0, 9)) for _ in range(11))
+    total = sum(int(c) * (13 - i) for i, c in enumerate(head))
+    return head + str((11 - total % 11) % 10)
+
+
 def _booking(conn, rng, s, pid, rid, uid, stats, cancel=None, note=None):
     bid = conn.execute("INSERT INTO bookings(prisoner_id, round_id, channel, created_by, updated_by) "
                        "VALUES (?, ?, ?, ?, ?)", (pid, rid, rng.choice(s.channels), uid, uid)).lastrowid
@@ -108,9 +115,10 @@ def _booking(conn, rng, s, pid, rid, uid, stats, cancel=None, note=None):
     for i in range(k):
         prov = rng.choice(list(PLACES))
         conn.execute(
-            "INSERT INTO relatives(booking_id, title, first_name, last_name, relationship, phone, "
-            "province, district, is_primary) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO relatives(booking_id, title, first_name, last_name, national_id, relationship, phone, "
+            "province, district, is_primary) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (bid, rng.choice(s.relative_titles), rng.choice(REL_FIRST), rng.choice(LAST),
+             fake_nid(rng) if rng.random() < .6 else None,
              rng.choice(RELATIONSHIPS), f"0{rng.randint(6, 9)}{rng.randint(0, 99999999):08d}" if rng.random() < .8 else None,
              prov, rng.choice(PLACES[prov]), int(i == primary)))
         stats["relatives"] += 1

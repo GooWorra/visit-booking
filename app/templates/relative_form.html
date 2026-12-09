@@ -12,6 +12,7 @@
         {% for t in s.relative_titles %}<option {% if t == rel.title %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
     <label>ชื่อ <span class="req">*</span><input name="first_name" value="{{ rel.first_name or '' }}" required maxlength="100"></label>
     <label>นามสกุล <span class="req">*</span><input name="last_name" value="{{ rel.last_name or '' }}" required maxlength="100"></label>
+    <label>เลขประจำตัวประชาชน (ไม่บังคับ)<input name="national_id" value="{{ rel.national_id|nid }}" inputmode="numeric" maxlength="17" placeholder="1-2345-67890-12-3" autocomplete="off"></label>
     <label>ความสัมพันธ์ <span class="req">*</span><input name="relationship" value="{{ rel.relationship or '' }}" required maxlength="100" list="rel-list" placeholder="เช่น บิดา มารดา ภรรยา บุตร"></label>
     <label>เบอร์โทร (ไม่บังคับ)<input name="phone" value="{{ rel.phone or '' }}" inputmode="tel" maxlength="20"></label>
     <label>จังหวัด

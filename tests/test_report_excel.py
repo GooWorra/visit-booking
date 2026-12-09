@@ -3,7 +3,7 @@ import io
 import json
 
 from openpyxl import load_workbook
-from test_reports import _rounds, book, seed
+from test_reports import NID_TEXT, _rounds, book, seed
 
 from app import reports
 from app.report_excel import build
@@ -23,8 +23,8 @@ def test_per_round_sheets(staff, conn):
     assert "รอบเช้า" in ws["A2"].value and "2570" in ws["A2"].value
     assert [c.value for c in ws[4]] == list(reports.COLUMNS)
     assert ws.max_row == 4 + 4
-    assert ws["B5"].value == "9900000003" and ws["G8"].value == "0812345678"
-    assert ws["I7"].value == "ใช่"
+    assert ws["B5"].value == "9900000003" and ws["H8"].value == "0812345678"
+    assert ws["J7"].value == "ใช่"
 
 
 def test_single_sheet(admin, conn):
@@ -36,11 +36,13 @@ def test_single_sheet(admin, conn):
     assert ws.max_row == 3 + 5  # 4 แถวรอบแรก + 1 แถวรอบสอง (รอบว่างไม่มีแถว)
 
 
-def test_no_grade_or_id_card(staff, conn):
+def test_relative_nid_as_text_and_no_grade(staff, conn):
     seed(conn)
     wb = _wb(staff.get("/reports/roster.xlsx"))
     text = " ".join(str(c.value) for ws in wb for row in ws.iter_rows() for c in row if c.value is not None)
-    assert "ชั้น" not in text and "บัตรประชาชน" not in text
+    assert "ชั้น" not in text and "เลขประจำตัวประชาชน" in text
+    cells = [c for ws in wb for row in ws.iter_rows() for c in row if c.value == NID_TEXT]
+    assert cells and all(c.data_type == "s" and c.number_format == "@" for c in cells)
 
 
 def test_export_is_audited_without_personal_data(staff, conn):

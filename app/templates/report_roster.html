@@ -16,7 +16,7 @@
       <label>แนวกระดาษ A4 <select name="orient">{% for k, v in orientations.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
       <div class="actions"><button type="submit" formaction="{{ url_for('reports.print_preview') }}">🖶 ตัวอย่างการพิมพ์</button></div></div>
   </div>
-  <p class="hint">ไม่มีเลขบัตรประชาชนและไม่มีชั้นของผู้ต้องขัง · เรียงตามแดน แล้วชื่อ · ทุกการส่งออกและการพิมพ์ถูกบันทึกประวัติ</p>
+  <p class="hint">ไม่มีชั้นของผู้ต้องขัง · เรียงตามแดน แล้วชื่อ · ทุกการส่งออกและการพิมพ์ถูกบันทึกประวัติ</p>
 </form>
 
 {% for gr in groups %}
@@ -32,10 +32,10 @@
       <td data-label="รหัสผู้ต้องขัง" class="mono" rowspan="{{ rels|length }}">{{ b.code }}</td>
       <td data-label="ผู้ต้องขัง" class="name" rowspan="{{ rels|length }}">{{ b.full_name }}</td>
       <td data-label="แดน" rowspan="{{ rels|length }}">{{ b.ward or '-' }}</td>{% endif %}
-      {% if x %}<td data-label="ชื่อญาติ">{{ x.name }}</td><td data-label="ความสัมพันธ์">{{ x.relationship }}</td>
+      {% if x %}<td data-label="ชื่อญาติ">{{ x.name }}</td><td data-label="เลขประจำตัวประชาชน" class="mono nid">{{ x.nid or '-' }}</td><td data-label="ความสัมพันธ์">{{ x.relationship }}</td>
       <td data-label="เบอร์โทร" class="mono">{{ x.phone or '-' }}</td><td data-label="จังหวัด/อำเภอ">{{ x.place or '-' }}</td>
       <td data-label="ผู้ประสานงานหลัก">{% if x.primary %}<span class="tag tag-primary">★ หลัก</span>{% else %}-{% endif %}</td>
-      {% else %}<td data-label="ญาติ" colspan="5" class="muted">ยังไม่มีญาติ</td>{% endif %}
+      {% else %}<td data-label="ญาติ" colspan="6" class="muted">ยังไม่มีญาติ</td>{% endif %}
       {% if loop.first %}<td data-label="ช่องทาง" rowspan="{{ rels|length }}">{{ b.channel }}</td>{% endif %}</tr>{% endfor %}
     </tbody>{% endfor %}
   </table>

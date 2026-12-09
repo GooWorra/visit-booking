@@ -1,6 +1,7 @@
 """หน้าจอ 8 รายงานสรุปยอดตามรอบ · 10 รายชื่อแยกรอบ · 9 ตัวอย่างการพิมพ์ (ทั้งสองบทบาท)
 
-นับเฉพาะการจองที่ยังมีผล (status = 'active') · รายชื่อไม่มีเลขบัตรประชาชนและไม่มีชั้น (ผู้ใช้ยืนยัน 8 ธ.ค. 2569)
+นับเฉพาะการจองที่ยังมีผล (status = 'active') · รายชื่อไม่มีชั้น (ผู้ใช้ยืนยัน 8 ธ.ค. 2569)
+มีเลขประจำตัวประชาชนของญาติ (ไม่บังคับ) แบบ 1-2345-67890-12-3 ถัดจากชื่อญาติ (ผู้ใช้ยืนยัน 9 ธ.ค. 2569)
 """
 from __future__ import annotations
 
@@ -10,15 +11,15 @@ from flask import Blueprint, abort, g, render_template, request, send_file
 
 from . import audit, thai
 from .db import get_db
-from .relatives import full_name
+from .relatives import format_nid, full_name
 
 bp = Blueprint("reports", __name__, url_prefix="/reports")
 
 FONT_SIZES = {"small": ("เล็ก", "11pt"), "medium": ("กลาง", "13pt"), "large": ("ใหญ่", "15pt")}
 ORIENTATIONS = {"portrait": "แนวตั้ง", "landscape": "แนวนอน"}
 EXCEL_LAYOUTS = {"per_round": "แยกชีตต่อรอบ", "single": "รวมชีตเดียว"}
-COLUMNS = ("ลำดับ", "รหัสผู้ต้องขัง", "ชื่อ–นามสกุลผู้ต้องขัง", "แดน", "ชื่อญาติ", "ความสัมพันธ์",
-           "เบอร์โทร", "จังหวัด/อำเภอ", "ผู้ประสานงานหลัก", "ช่องทาง")
+COLUMNS = ("ลำดับ", "รหัสผู้ต้องขัง", "ชื่อ–นามสกุลผู้ต้องขัง", "แดน", "ชื่อญาติ", "เลขประจำตัวประชาชน",
+           "ความสัมพันธ์", "เบอร์โทร", "จังหวัด/อำเภอ", "ผู้ประสานงานหลัก", "ช่องทาง")
 
 
 # ---------- ข้อมูล ----------
@@ -64,7 +65,7 @@ def roster(conn, round_ids: list[int] | None = None) -> list[dict]:
         for i, b in enumerate(bookings, 1):
             b["no"] = i
             b["relatives"] = [{
-                "name": full_name(x), "relationship": x["relationship"], "phone": x["phone"] or "",
+                "name": full_name(x), "nid": format_nid(x["national_id"]), "relationship": x["relationship"], "phone": x["phone"] or "",
                 "place": " / ".join(v for v in (x["province"], x["district"]) if v),
                 "primary": bool(x["is_primary"]),
             } for x in conn.execute("SELECT * FROM relatives WHERE booking_id = ? ORDER BY is_primary DESC, id",
@@ -80,8 +81,8 @@ def flat_rows(group: dict) -> list[list]:
     for b in group["bookings"]:
         base = [b["no"], b["code"], b["full_name"], b["ward"] or "-"]
         for x in b["relatives"] or [None]:
-            rel = (["", "", "", "", ""] if x is None else
-                   [x["name"], x["relationship"], x["phone"], x["place"], "ใช่" if x["primary"] else ""])
+            rel = (["", "", "", "", "", ""] if x is None else
+                   [x["name"], x["nid"], x["relationship"], x["phone"], x["place"], "ใช่" if x["primary"] else ""])
             rows.append(base + rel + [b["channel"]])
     return rows
 

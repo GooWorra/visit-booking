@@ -63,6 +63,8 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.add_template_filter(thai.thai_date, "thai_date")
     app.add_template_filter(thai.thai_time, "thai_time")
     app.add_template_filter(thai.thai_datetime, "thai_datetime")
+    from .relatives import format_nid
+    app.add_template_filter(format_nid, "nid")
     app.jinja_env.globals.update(csrf_token=auth.csrf_token, ROLES=auth.ROLES,
                                  STATUS=eligibility.STATUS_LABELS)
 

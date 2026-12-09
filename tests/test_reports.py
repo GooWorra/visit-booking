@@ -23,6 +23,10 @@ def book(conn, code, name, rid, ward, rels=(), status="active"):
     return bid
 
 
+NID = "0123456789016"  # เลขปลอม ขึ้นต้น 0 หลักตรวจสอบถูก
+NID_TEXT = "0-1234-56789-01-6"
+
+
 def seed(conn):
     r1, r2 = _rounds(conn)[:2]
     book(conn, "9900000001", "ไก่ ทดสอบ", r1, "10", [("มะลิ", "มารดา", "0812345678"), ("ดาว", "ภรรยา", None)])
@@ -30,6 +34,7 @@ def seed(conn):
     book(conn, "9900000003", "กบ ทดสอบ", r1, "2")
     book(conn, "9900000004", "ขิง ทดสอบ", r1, "3", [("ยกเลิก", "บิดา", None)], status="cancelled")
     book(conn, "9900000005", "ปลา ทดสอบ", r2, "5", [("น้ำ", "พี่", None)])
+    conn.execute("UPDATE relatives SET national_id = ? WHERE first_name = 'มะลิ'", (NID,))
     return r1, r2
 
 
@@ -56,16 +61,18 @@ def test_roster_sorted_by_ward_then_name(conn):
     assert gr["bookings"][2]["relatives"][0]["primary"] is True  # ผู้ประสานงานหลักขึ้นก่อน
     rows = reports.flat_rows(gr)
     assert len(rows) == 4  # 1 แถวต่อญาติ คนไม่มีญาติได้ 1 แถว
-    assert rows[0][4:9] == ["", "", "", "", ""]
+    assert rows[0][4:10] == ["", "", "", "", "", ""]
+    assert reports.COLUMNS.index("เลขประจำตัวประชาชน") == reports.COLUMNS.index("ชื่อญาติ") + 1
     assert len(rows[0]) == len(reports.COLUMNS)
 
 
-def test_roster_has_no_grade_or_id_card(staff, conn):
+def test_roster_has_relative_nid_but_no_grade(staff, conn):
     seed(conn)
     html = staff.get("/reports/roster").get_data(as_text=True)
     body = html.split("</form>")[-1]
     assert "ไก่ ทดสอบ" in body and "ยกเลิก" not in body
-    assert "ชั้นดี" not in html and "บัตรประชาชน" not in body
+    assert "ชั้นดี" not in html
+    assert "เลขประจำตัวประชาชน" in body and NID_TEXT in body
 
 
 def test_summary_page_both_roles(staff, conn):

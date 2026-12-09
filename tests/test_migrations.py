@@ -14,7 +14,7 @@ def tables(c):
 
 
 def test_every_migration_has_down():
-    assert [v for v, _ in migrate.available()] == [1, 2, 3, 4, 5, 6]
+    assert [v for v, _ in migrate.available()] == [1, 2, 3, 4, 5, 6, 7]
 
 
 def test_up_down_up(tmp_path):
@@ -23,6 +23,10 @@ def test_up_down_up(tmp_path):
     assert tables(c) == TABLES
     assert c.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert c.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+    cols = lambda: {r[1] for r in c.execute("PRAGMA table_info(relatives)")}  # noqa: E731
+    assert "national_id" in cols()
+    assert migrate.downgrade(c, 1) == [7]
+    assert "national_id" not in cols()
     assert migrate.downgrade(c, 1) == [6]
     assert "visit_conditions" not in tables(c)
     assert migrate.downgrade(c, 2) == [5, 4]

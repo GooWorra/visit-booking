@@ -17,9 +17,14 @@ def test_seed_counts_and_rules(conn, settings):
                         ).fetchone()[:] == (1, 5)
     assert conn.execute("SELECT count(*) FROM bookings b WHERE (SELECT count(*) FROM relatives r "
                         "WHERE r.booking_id=b.id AND r.is_primary=1) <> 1").fetchone()[0] == 0
-    # ไม่มีคอลัมน์เลขบัตรประชาชนในฐานข้อมูล
-    cols = {r[1] for t in ("prisoners", "relatives") for r in conn.execute(f"PRAGMA table_info({t})")}
+    # ผู้ต้องขังไม่มีคอลัมน์เลขบัตรประชาชน · ญาติมีได้ (ไม่บังคับ) และเลขปลอมขึ้นต้นด้วย 0 หลักตรวจสอบถูก
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(prisoners)")}
     assert not any("national" in c or "citizen" in c or "id_card" in c for c in cols)
+    from app.relatives import nid_checksum_ok
+    nids = [r[0] for r in conn.execute("SELECT national_id FROM relatives")]
+    filled = [n for n in nids if n]
+    assert filled and len(filled) < len(nids)
+    assert all(n.startswith("0") and len(n) == 13 and nid_checksum_ok(n) for n in filled)
 
 
 def test_seed_is_deterministic(tmp_path, settings):
