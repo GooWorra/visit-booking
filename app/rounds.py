@@ -17,7 +17,7 @@ def ensure_default_rounds(conn, s: Settings) -> int:
             conn.execute(
                 "INSERT INTO rounds(visit_date, period_key, label, start_time, end_time, quota) "
                 "VALUES (?, ?, ?, ?, ?, ?)",
-                (d.isoformat(), p.key, p.label, p.start, p.end, s.quota_per_round),
+                (d.isoformat(), p.key, s.round_label(d, p), p.start, p.end, s.quota_per_round),
             )
             n += 1
         d += timedelta(days=1)
@@ -114,7 +114,7 @@ def add_range(conn, s: Settings, start: date, end: date, quota: int, *, user_id:
     d = start
     while d <= end:
         for p in s.periods:
-            row = {"visit_date": d.isoformat(), "label": p.label, "start_time": p.start, "end_time": p.end,
+            row = {"visit_date": d.isoformat(), "label": s.round_label(d, p), "start_time": p.start, "end_time": p.end,
                    "quota": quota}
             try:
                 add_round(conn, row, user_id=user_id, period_key=p.key)

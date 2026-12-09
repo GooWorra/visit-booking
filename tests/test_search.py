@@ -21,7 +21,7 @@ def data(conn):
 def test_default_rounds_created(conn):
     rows = conn.execute("SELECT visit_date, label, quota FROM rounds ORDER BY visit_date, start_time").fetchall()
     assert len(rows) == 10
-    assert tuple(rows[0]) == ("2027-01-18", "รอบเช้า", 80)
+    assert tuple(rows[0]) == ("2027-01-18", "แดน 5 รอบเช้า", 80)
     assert rows[-1][0] == "2027-01-22"
 
 
@@ -49,7 +49,7 @@ def test_page_shows_reasons_as_text(staff, data):
                  "ชั้นกลาง ต่ำกว่าเกณฑ์ (ต้องชั้นดีขึ้นไป)",
                  "ประเภท “ผู้ต้องขังระหว่าง สอบสวน” ไม่เปิดรับจอง",
                  "ยังไม่ระบุชั้น (ต้องชั้นดีขึ้นไป)",
-                 "จองแล้ว: รอบเช้า จันทร์ 18 ม.ค. 2570",
+                 "จองแล้ว: แดน 5 รอบเช้า จันทร์ 18 ม.ค. 2570",
                  "เคยถูกยกเลิกการจองเพราะไม่ผ่านเงื่อนไขวินัย — จองใหม่ได้"]:
         assert text in html, text
 

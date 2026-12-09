@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
@@ -44,6 +44,11 @@ class Settings:
     backup_dir: str = ""          # ว่าง = <โฟลเดอร์ฐานข้อมูล>/backups
     backup_min_free_mb: int = 2048
     backup_max_age_hours: int = 36
+    round_labels: dict = field(default_factory=dict)  # {"YYYY-MM-DD": {period_key: ชื่อรอบ}}
+
+    def round_label(self, d: date, p: Period) -> str:
+        """ชื่อรอบของวันนั้น (rounds.labels) ไม่ระบุ = ชื่อรอบปกติ"""
+        return self.round_labels.get(d.isoformat(), {}).get(p.key, p.label)
 
     def grade_rank(self, grade: str) -> int | None:
         """0 = สูงสุด, None = ไม่รู้จัก"""
@@ -115,6 +120,24 @@ def parse(raw: dict) -> Settings:
         periods.append(per)
     if not periods:
         raise ConfigError("ต้องมีอย่างน้อย 1 รอบใน rounds.periods")
+    keys = {p.key for p in periods}
+    labels: dict = {}
+    raw_labels = rounds.get("labels", {})
+    if not isinstance(raw_labels, dict):
+        raise ConfigError("rounds.labels ต้องเป็นตาราง วันที่ = { key = ชื่อรอบ }")
+    for day, per_day in raw_labels.items():
+        try:
+            day_iso = date.fromisoformat(day).isoformat()
+        except ValueError as e:
+            raise ConfigError(f"rounds.labels: วันที่ {day!r} ต้องเป็นรูปแบบ YYYY-MM-DD") from e
+        if not isinstance(per_day, dict):
+            raise ConfigError(f"rounds.labels.{day} ต้องเป็น {{ key = ชื่อรอบ }}")
+        for k, v in per_day.items():
+            if k not in keys:
+                raise ConfigError(f"rounds.labels.{day}: ไม่มีรอบ key {k!r} (มี {', '.join(sorted(keys))})")
+            if not isinstance(v, str) or not " ".join(v.split()):
+                raise ConfigError(f"rounds.labels.{day}.{k} ต้องเป็นข้อความที่ไม่ว่าง")
+        labels[day_iso] = {k: " ".join(v.split()) for k, v in per_day.items()}
 
     bkp = raw.get("backup", {})
     bdir = bkp.get("dir", "")
@@ -140,6 +163,7 @@ def parse(raw: dict) -> Settings:
         round_start=start,
         round_end=end,
         periods=tuple(periods),
+        round_labels=labels,
         backup_dir=bdir.strip(),
         **bextra,
     )

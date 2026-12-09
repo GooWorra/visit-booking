@@ -44,6 +44,9 @@ def test_grade_rank(settings):
     (lambda r: r["rounds"].update(end_date="2027-01-01"), "end_date"),
     (lambda r: r["rounds"].update(start_date="18/01/2570"), "YYYY-MM-DD"),
     (lambda r: r.pop("security"), "security"),
+    (lambda r: r["rounds"]["labels"].update({"18/01/2570": {"morning": "x"}}), "rounds.labels"),
+    (lambda r: r["rounds"]["labels"].update({"2027-01-25": {"evening": "x"}}), "ไม่มีรอบ key"),
+    (lambda r: r["rounds"]["labels"].update({"2027-01-25": {"morning": " "}}), "ไม่ว่าง"),
 ])
 def test_invalid_config_rejected(mutate, msg):
     r = raw()
@@ -59,3 +62,20 @@ def test_load_from_env(tmp_path, monkeypatch):
     p.write_text(text, encoding="utf-8")
     monkeypatch.setenv("VISIT_SETTINGS", str(p))
     assert config_mod.load().grade_minimum == "ชั้นกลาง"
+
+
+def test_round_labels_per_day(settings):
+    """ชื่อรอบบอกแดนตามวัน (ผู้ใช้กำหนด 9 ธ.ค. 2569)"""
+    want = {"2027-01-18": ("แดน 5 รอบเช้า", "แดน 5 รอบบ่าย"), "2027-01-19": ("แดน 7 รอบเช้า", "แดน 7 รอบบ่าย"),
+            "2027-01-20": ("แดน 8 รอบเช้า", "แดน 5 รอบบ่าย"), "2027-01-21": ("แดน 4 รอบเช้า", "แดน 4 รอบบ่าย"),
+            "2027-01-22": ("แดน 2,3,9,10 รอบเช้า", "แดน 7 รอบบ่าย")}
+    for day, labels in want.items():
+        assert tuple(settings.round_label(date.fromisoformat(day), p) for p in settings.periods) == labels
+    # วันที่ไม่ได้ระบุ = ชื่อรอบปกติ
+    assert [settings.round_label(date(2027, 1, 25), p) for p in settings.periods] == ["รอบเช้า", "รอบบ่าย"]
+
+
+def test_default_rounds_use_day_labels(conn):
+    rows = conn.execute("SELECT visit_date, label FROM rounds ORDER BY visit_date, start_time").fetchall()
+    assert [tuple(r) for r in rows[:2]] == [("2027-01-18", "แดน 5 รอบเช้า"), ("2027-01-18", "แดน 5 รอบบ่าย")]
+    assert tuple(rows[-2]) == ("2027-01-22", "แดน 2,3,9,10 รอบเช้า")
