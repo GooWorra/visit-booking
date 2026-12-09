@@ -8,7 +8,15 @@
     {% for r in rounds %}<label class="check"><input type="checkbox" name="round" value="{{ r.id }}" {% if r.id in selected %}checked{% endif %}>
       {{ r.visit_date|thai_date(weekday=true) }} {{ r.label }}{% if not r.active %} (ปิดรับจอง){% endif %}</label>{% endfor %}
   </fieldset>
-  <div class="actions"><button type="submit" class="primary">แสดงรายชื่อ</button></div>
+  <fieldset class="round-list booked-range"><legend>วันที่ลงจอง (วันที่เจ้าหน้าที่บันทึก · ไม่ใส่ = ทุกวัน)</legend>
+    <div class="form-grid">
+      <label>ตั้งแต่ <input type="date" name="from" value="{{ booked[0] if booked else '' }}"></label>
+      <label>ถึง <input type="date" name="to" value="{{ booked[1] if booked else '' }}"></label>
+    </div>
+    <p class="hint">ใส่ช่องเดียว = วันเดียว · ใช้ร่วมกับการเลือกรอบได้</p>
+  </fieldset>
+  <div class="actions"><button type="submit" class="primary">แสดงรายชื่อ</button>
+    {% if booked %}<a class="btn" href="{{ url_for('reports.roster_view', round=selected|list) }}">ล้างวันที่ลงจอง</a>{% endif %}</div>
   <div class="form-grid">
     <div class="stack"><label>รูปแบบ Excel <select name="layout">{% for k, v in layouts.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
       <div class="actions"><button type="submit" formaction="{{ url_for('reports.roster_excel') }}">⬇ ส่งออก Excel</button></div></div>
@@ -21,6 +29,7 @@
   <p class="hint">ไม่มีชั้นของผู้ต้องขัง · เรียงตามแดน แล้วชื่อ · ทุกการส่งออกและการพิมพ์ถูกบันทึกประวัติ</p>
 </form>
 
+{% if booked_text %}<p class="flash flash-info" role="status">กรองตาม{{ booked_text }} · พบผู้ต้องขัง {{ groups|sum(attribute='bookings', start=[])|length }} คน</p>{% endif %}
 {% for gr in groups %}
 <section class="roster-round">
   <h2>{{ gr.title }}</h2>
@@ -38,10 +47,11 @@
       <td data-label="เบอร์โทร" class="mono">{{ x.phone or '-' }}</td><td data-label="จังหวัด/อำเภอ">{{ x.place or '-' }}</td>
       <td data-label="ผู้ประสานงานหลัก">{% if x.primary %}<span class="tag tag-primary">★ หลัก</span>{% else %}-{% endif %}</td>
       {% else %}<td data-label="ญาติ" colspan="6" class="muted">ยังไม่มีญาติ</td>{% endif %}
-      {% if loop.first %}<td data-label="ช่องทาง" rowspan="{{ rels|length }}">{{ b.channel }}</td>{% endif %}</tr>{% endfor %}
+      {% if loop.first %}<td data-label="ช่องทาง" rowspan="{{ rels|length }}">{{ b.channel }}</td>
+      <td data-label="วันที่ลงจอง" rowspan="{{ rels|length }}">{{ b.booked_on }}</td>{% endif %}</tr>{% endfor %}
     </tbody>{% endfor %}
   </table>
   {% else %}<p class="empty">ไม่มีผู้จองในรอบนี้</p>{% endif %}
 </section>
-{% else %}<p class="empty">ยังไม่มีรอบ</p>{% endfor %}
+{% else %}<p class="empty">{% if booked %}ไม่มีการจองที่{{ booked_text }}{% else %}ยังไม่มีรอบ{% endif %}</p>{% endfor %}
 {% endblock %}

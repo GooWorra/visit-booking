@@ -5,7 +5,7 @@
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from flask import Blueprint, abort, g, render_template, request, send_file
 
@@ -21,7 +21,7 @@ FONT_SIZES = {"small": ("เล็ก", "11pt"), "medium": ("กลาง", "13p
 ORIENTATIONS = {"landscape": "แนวนอน", "portrait": "แนวตั้ง"}
 EXCEL_LAYOUTS = {"per_round": "แยกชีตต่อรอบ", "single": "รวมชีตเดียว"}
 COLUMNS = ("ลำดับ", "รหัสผู้ต้องขัง", "ชื่อ–นามสกุลผู้ต้องขัง", "แดน", "ชื่อญาติ", "เลขประจำตัวประชาชน",
-           "ความสัมพันธ์", "เบอร์โทร", "จังหวัด/อำเภอ", "ผู้ประสานงานหลัก", "ช่องทาง")
+           "ความสัมพันธ์", "เบอร์โทร", "จังหวัด/อำเภอ", "ผู้ประสานงานหลัก", "ช่องทาง", "วันที่ลงจอง")
 
 
 # ---------- ข้อมูล ----------
@@ -52,20 +52,32 @@ def _ward_key(ward):
     return (0, int(w), "") if w.isdigit() else (1 if w else 2, 0, w)
 
 
-def roster(conn, round_ids: list[int] | None = None) -> list[dict]:
-    """รายชื่อแยกรอบ: [{round, bookings: [{code, full_name, ward, channel, relatives: [...]}]}]"""
+def roster(conn, round_ids: list[int] | None = None, booked: tuple[str, str] | None = None) -> list[dict]:
+    """รายชื่อแยกรอบ: [{round, bookings: [{code, full_name, ward, channel, booked_on, relatives: [...]}]}]
+
+    booked = (ตั้งแต่, ถึง) วันที่ลงจอง YYYY-MM-DD ตามเวลาเครื่อง (ผู้ใช้ขอ 9 ธ.ค. 2569) · กรองแล้วไม่แสดงรอบที่ว่าง
+    """
     rounds = all_rounds(conn)
     if round_ids:
         wanted = set(round_ids)
         rounds = [r for r in rounds if r["id"] in wanted]
     out = []
     for r in rounds:
-        bookings = [dict(b) for b in conn.execute(
-            "SELECT b.id, b.channel, p.code, p.full_name, p.ward FROM bookings b "
-            "JOIN prisoners p ON p.id = b.prisoner_id WHERE b.round_id = ? AND b.status = 'active'", (r["id"],))]
+        sql = ("SELECT b.id, b.channel, b.created_at, p.code, p.full_name, p.ward FROM bookings b "
+               "JOIN prisoners p ON p.id = b.prisoner_id WHERE b.round_id = ? AND b.status = 'active'")
+        args: tuple = (r["id"],)
+        if booked:
+            sql += " AND date(b.created_at, 'localtime') BETWEEN ? AND ?"
+            args += tuple(booked)
+        bookings = [dict(b) for b in conn.execute(sql, args)]
+        if booked and not bookings:
+            continue
         bookings.sort(key=lambda b: (_ward_key(b["ward"]), thai.sort_key(b["full_name"]), b["code"]))
         for i, b in enumerate(bookings, 1):
             b["no"] = i
+            b["booked_on"] = thai.thai_datetime(b["created_at"])
+            parts = b["booked_on"].split(" ")  # '9 ธ.ค. 2569 14.05 น.' → วันที่ / เวลา (หน้าพิมพ์แยก 2 บรรทัด)
+            b["booked_date"], b["booked_time"] = " ".join(parts[:-2]), " ".join(parts[-2:])
             b["relatives"] = [{
                 "name": full_name(x), "nid": format_nid(x["national_id"]), "relationship": x["relationship"], "phone": x["phone"] or "",
                 "place": " / ".join(v for v in (x["province"], x["district"]) if v),
@@ -87,7 +99,7 @@ def flat_rows(group: dict) -> list[list]:
         for x in b["relatives"] or [None]:
             rel = (["", "", "", "", "", ""] if x is None else
                    [x["name"], x["nid"], x["relationship"], x["phone"], x["place"], "ใช่" if x["primary"] else ""])
-            rows.append(base + rel + [b["channel"]])
+            rows.append(base + rel + [b["channel"], b["booked_on"]])
     return rows
 
 
@@ -102,6 +114,28 @@ def _selected_ids() -> list[int]:
     return ids
 
 
+def _booked_range() -> tuple[str, str] | None:
+    """วันที่ลงจอง ?from=YYYY-MM-DD&to=YYYY-MM-DD (ใส่ช่องเดียว = วันเดียว · ใส่กลับด้านก็ได้)"""
+    vals = []
+    for k in ("from", "to"):
+        v = (request.values.get(k) or "").strip()
+        if v:
+            try:
+                vals.append(date.fromisoformat(v).isoformat())
+            except ValueError:
+                abort(400, "วันที่ลงจองไม่ถูกต้อง")
+    if not vals:
+        return None
+    return min(vals), max(vals)
+
+
+def booked_label(booked: tuple[str, str] | None) -> str:
+    if not booked:
+        return ""
+    lo, hi = (thai.thai_date(x) for x in booked)
+    return f"ลงจองวันที่ {lo}" if lo == hi else f"ลงจองวันที่ {lo} – {hi}"
+
+
 def _choice(name: str, options: dict, default: str) -> str:
     v = request.values.get(name) or default
     if v not in options:
@@ -109,8 +143,10 @@ def _choice(name: str, options: dict, default: str) -> str:
     return v
 
 
-def _audit_export(action: str, groups: list[dict], **extra) -> None:
+def _audit_export(action: str, groups: list[dict], booked=None, **extra) -> None:
     conn = get_db()
+    if booked:
+        extra["booked"] = list(booked)
     audit.record(conn, g.user["id"], action, "report", None,
                  rounds=[x["round"]["id"] for x in groups],
                  bookings=sum(len(x["bookings"]) for x in groups),
@@ -125,19 +161,21 @@ def index():
 @bp.route("/roster")
 def roster_view():
     conn = get_db()
-    ids = _selected_ids()
+    ids, booked = _selected_ids(), _booked_range()
     return render_template("report_roster.html", rounds=all_rounds(conn), selected=set(ids),
-                           groups=roster(conn, ids), columns=COLUMNS, fonts=FONT_SIZES,
-                           orientations=ORIENTATIONS, layouts=EXCEL_LAYOUTS)
+                           groups=roster(conn, ids, booked), columns=COLUMNS, fonts=FONT_SIZES,
+                           orientations=ORIENTATIONS, layouts=EXCEL_LAYOUTS, booked=booked,
+                           booked_text=booked_label(booked))
 
 
 @bp.route("/roster.xlsx")
 def roster_excel():
     from .report_excel import build
     layout = _choice("layout", EXCEL_LAYOUTS, "per_round")
-    groups = roster(get_db(), _selected_ids())
-    buf = build(groups, layout)
-    _audit_export("report_export_excel", groups, layout=layout)
+    booked = _booked_range()
+    groups = roster(get_db(), _selected_ids(), booked)
+    buf = build(groups, layout, booked_label(booked))
+    _audit_export("report_export_excel", groups, booked, layout=layout)
     name = f"รายชื่อเยี่ยมญาติ-{datetime.now():%Y%m%d-%H%M}.xlsx"
     return send_file(buf, as_attachment=True, download_name=name,
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
@@ -147,11 +185,12 @@ def roster_excel():
 def print_preview():
     font = _choice("font", FONT_SIZES, "medium")
     orient = _choice("orient", ORIENTATIONS, "landscape")
-    ids = _selected_ids()
-    groups = roster(get_db(), ids)
-    _audit_export("report_print_preview", groups, font=font, orient=orient)
+    ids, booked = _selected_ids(), _booked_range()
+    groups = roster(get_db(), ids, booked)
+    _audit_export("report_print_preview", groups, booked, font=font, orient=orient)
     return render_template("report_print.html", groups=groups, columns=COLUMNS, font=font, fonts=FONT_SIZES,
-                           orient=orient, orientations=ORIENTATIONS, ids=ids,
+                           orient=orient, orientations=ORIENTATIONS, ids=ids, booked=booked,
+                           booked_text=booked_label(booked),
                            printed_at=thai.thai_datetime(datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")))
 
 
@@ -160,12 +199,14 @@ def print_log():
     """บันทึกเมื่อสั่งพิมพ์จริง (เบราว์เซอร์เรียกตอน beforeprint)"""
     font = _choice("font", FONT_SIZES, "medium")
     orient = _choice("orient", ORIENTATIONS, "landscape")
-    _audit_export("report_print", roster(get_db(), _selected_ids()), font=font, orient=orient)
+    booked = _booked_range()
+    _audit_export("report_print", roster(get_db(), _selected_ids(), booked), booked, font=font, orient=orient)
     return ("", 204)
 
 
 # ---------- แบบฟอร์มจองเยี่ยม A5 (A4 แนวนอน 2 ชุดซ้าย–ขวา ฉีกตรงกลาง) ผู้ใช้ยืนยันแบบ 9 ธ.ค. 2569 ----------
-def form_items(conn, round_ids: list[int] | None = None, booking_id: int | None = None) -> list[dict]:
+def form_items(conn, round_ids: list[int] | None = None, booking_id: int | None = None,
+               booked: tuple[str, str] | None = None) -> list[dict]:
     """1 รายการต่อการจอง (เรียงเหมือนรายชื่อแยกรอบ ลำดับที่ = ลำดับในรอบ / เลขการจอง)"""
     if booking_id is not None:
         b = conn.execute("SELECT round_id, status FROM bookings WHERE id = ?", (booking_id,)).fetchone()
@@ -173,9 +214,9 @@ def form_items(conn, round_ids: list[int] | None = None, booking_id: int | None 
             abort(404)
         if b["status"] != "active":
             abort(400, "การจองนี้ถูกยกเลิกแล้ว พิมพ์แบบฟอร์มไม่ได้")
-        round_ids = [b["round_id"]]
+        round_ids, booked = [b["round_id"]], None
     out = []
-    for gr in roster(conn, round_ids):
+    for gr in roster(conn, round_ids, booked):
         r = gr["round"]
         visit = {"date": thai.thai_date_long(r["visit_date"]),
                  "day": thai.thai_date_long(r["visit_date"], weekday=True),
@@ -187,33 +228,35 @@ def form_items(conn, round_ids: list[int] | None = None, booking_id: int | None 
     return out
 
 
-def _form_args() -> tuple[list[int], int | None]:
+def _form_args() -> tuple[list[int], int | None, tuple[str, str] | None]:
     bid = request.values.get("booking")
     if bid is not None:
         try:
-            return [], int(bid)
+            return [], int(bid), None
         except ValueError:
             abort(400, "เลขการจองไม่ถูกต้อง")
-    return _selected_ids(), None
+    return _selected_ids(), None, _booked_range()
 
 
-def _audit_form(action: str, items: list[dict], ids, bid) -> None:
+def _audit_form(action: str, items: list[dict], bid, booked) -> None:
+    extra = {"booked": list(booked)} if booked else {}
     audit.record(get_db(), g.user["id"], action, "report", bid, rounds=sorted({i["round_id"] for i in items}),
-                 bookings=[i["id"] for i in items], relatives=sum(len(i["relatives"]) for i in items))
+                 bookings=[i["id"] for i in items], relatives=sum(len(i["relatives"]) for i in items), **extra)
 
 
 @bp.route("/forms")
 def form_print():
-    ids, bid = _form_args()
+    ids, bid, booked = _form_args()
     conn = get_db()
-    items = form_items(conn, ids, bid)
-    _audit_form("report_form_preview", items, ids, bid)
-    return render_template("form_print.html", items=items, ids=ids, booking_id=bid, signers=signers.get_all(conn))
+    items = form_items(conn, ids, bid, booked)
+    _audit_form("report_form_preview", items, bid, booked)
+    return render_template("form_print.html", items=items, ids=ids, booking_id=bid, booked=booked,
+                           booked_text=booked_label(booked), signers=signers.get_all(conn))
 
 
 @bp.route("/forms/log", methods=["POST"])
 def form_print_log():
     """บันทึกเมื่อสั่งพิมพ์แบบฟอร์มจริง (เบราว์เซอร์เรียกตอน beforeprint)"""
-    ids, bid = _form_args()
-    _audit_form("report_form_print", form_items(get_db(), ids, bid), ids, bid)
+    ids, bid, booked = _form_args()
+    _audit_form("report_form_print", form_items(get_db(), ids, bid, booked), bid, booked)
     return ("", 204)

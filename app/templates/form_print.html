@@ -56,19 +56,21 @@
 <div class="toolbar no-print">
   <div class="tb-form">
     {% if booking_id %}<a class="btn" href="{{ url_for('booking.detail', bid=booking_id) }}">‹ กลับ</a>
-    {% else %}<a class="btn" href="{{ url_for('reports.roster_view', round=ids) }}">‹ กลับ</a>{% endif %}
+    {% else %}<a class="btn" href="{{ url_for('reports.roster_view', round=ids, **({'from': booked[0], 'to': booked[1]} if booked else {})) }}">‹ กลับ</a>{% endif %}
     <button type="button" class="primary" id="do-print"{% if not items %} disabled{% endif %}>🖶 พิมพ์ {{ items|length }} แผ่น</button>
   </div>
+  {% if booked_text %}<p class="tb-hint"><b>{{ booked_text }}</b></p>{% endif %}
   <p class="tb-hint">กระดาษ A4 แนวนอน · 1 แผ่นต่อการจอง ซ้าย–ขวาเหมือนกัน ฉีกตามเส้นปะ ✂ · ตั้งค่าเครื่องพิมพ์: ขนาดจริง (100%) ปิด “ส่วนหัวและส่วนท้าย”
     · ชื่อผู้ลงนามแก้ได้ที่หน้าตั้งค่า (ผู้ดูแล)</p>
 </div>
 {% for it in items %}
 <div class="sheet">{{ copy(it) }}<div class="cut" aria-hidden="true"><span class="t">✂</span><span class="b">✂</span></div>{{ copy(it) }}</div>
-{% else %}<p class="empty">ไม่มีการจองในรอบที่เลือก</p>{% endfor %}
+{% else %}<p class="empty">{% if booked %}ไม่มีการจองที่{{ booked_text }}{% else %}ไม่มีการจองในรอบที่เลือก{% endif %}</p>{% endfor %}
 <form id="print-log" hidden>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if booking_id %}<input type="hidden" name="booking" value="{{ booking_id }}">{% endif %}
   {% for i in ids %}<input type="hidden" name="round" value="{{ i }}">{% endfor %}
+  {% if booked %}<input type="hidden" name="from" value="{{ booked[0] }}"><input type="hidden" name="to" value="{{ booked[1] }}">{% endif %}
 </form>
 <script src="{{ url_for('static', filename='report_print.js') }}" data-log="{{ url_for('reports.form_print_log') }}"></script>
 </body>

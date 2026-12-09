@@ -13,8 +13,8 @@
 <body class="{{ orient }}">
 <div class="toolbar no-print">
   <form method="get" action="{{ url_for('reports.print_preview') }}" class="tb-form">
-    {% for i in ids %}<input type="hidden" name="round" value="{{ i }}">{% endfor %}
-    <a class="btn" href="{{ url_for('reports.roster_view', round=ids) }}">‹ กลับ</a>
+    {% for i in ids %}<input type="hidden" name="round" value="{{ i }}">{% endfor %}{% if booked %}<input type="hidden" name="from" value="{{ booked[0] }}"><input type="hidden" name="to" value="{{ booked[1] }}">{% endif %}
+    <a class="btn" href="{{ url_for('reports.roster_view', round=ids, **({'from': booked[0], 'to': booked[1]} if booked else {})) }}">‹ กลับ</a>
     <label>ขนาดตัวอักษร <select name="font" onchange="this.form.submit()">{% for k, v in fonts.items() %}<option value="{{ k }}" {% if k == font %}selected{% endif %}>{{ v[0] }}</option>{% endfor %}</select></label>
     <label>แนวกระดาษ <select name="orient" onchange="this.form.submit()">{% for k, v in orientations.items() %}<option value="{{ k }}" {% if k == orient %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
     <noscript><button type="submit">ปรับ</button></noscript>
@@ -29,7 +29,7 @@
       <tr><th colspan="{{ columns|length }}" class="pagehead">
         <div class="ph-title">รายชื่อผู้มาเยี่ยมญาติใกล้ชิด</div>
         <div class="ph-round">{{ gr.title }}</div>
-        <div class="ph-count">ผู้ต้องขัง {{ gr.bookings|length }} คน · ญาติ {{ gr.relative_count }} คน</div></th></tr>
+        <div class="ph-count">{% if booked_text %}{{ booked_text }} · {% endif %}ผู้ต้องขัง {{ gr.bookings|length }} คน · ญาติ {{ gr.relative_count }} คน</div></th></tr>
       <tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr>
     </thead>
     {% for b in gr.bookings %}{% set rels = b.relatives or [none] %}<tbody>
@@ -38,16 +38,17 @@
       <td rowspan="{{ rels|length }}">{{ b.full_name }}</td><td rowspan="{{ rels|length }}" class="c">{{ b.ward or '-' }}</td>{% endif %}
       {% if x %}<td>{{ x.name }}</td><td class="nid">{% if x.nid and orient == 'landscape' %}{{ x.nid }}{% elif x.nid %}{% for part in x.nid.split('-') %}{{ part }}{% if not loop.last %}-<wbr>{% endif %}{% endfor %}{% else %}-{% endif %}</td><td>{{ x.relationship }}</td><td>{{ x.phone or '-' }}</td><td>{{ x.place or '-' }}</td>
       <td class="c">{{ '✔ หลัก' if x.primary else '-' }}</td>{% else %}<td colspan="6">(ยังไม่มีญาติ)</td>{% endif %}
-      {% if loop.first %}<td rowspan="{{ rels|length }}">{{ b.channel }}</td>{% endif %}</tr>{% endfor %}
+      {% if loop.first %}<td rowspan="{{ rels|length }}">{{ b.channel }}</td><td rowspan="{{ rels|length }}" class="booked">{{ b.booked_date }}<br>{{ b.booked_time }}</td>{% endif %}</tr>{% endfor %}
     </tbody>{% else %}<tbody><tr><td colspan="{{ columns|length }}" class="c">ไม่มีผู้จองในรอบนี้</td></tr></tbody>{% endfor %}
   </table>
 </section>
-{% else %}<p class="sheet">ยังไม่มีรอบ</p>{% endfor %}
+{% else %}<p class="sheet">{% if booked %}ไม่มีการจองที่{{ booked_text }}{% else %}ยังไม่มีรอบ{% endif %}</p>{% endfor %}
 <p class="printed-at">เปิดตัวอย่างเมื่อ {{ printed_at }}</p>
 <form id="print-log" hidden>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <input type="hidden" name="font" value="{{ font }}"><input type="hidden" name="orient" value="{{ orient }}">
   {% for i in ids %}<input type="hidden" name="round" value="{{ i }}">{% endfor %}
+  {% if booked %}<input type="hidden" name="from" value="{{ booked[0] }}"><input type="hidden" name="to" value="{{ booked[1] }}">{% endif %}
 </form>
 <script src="{{ url_for('static', filename='report_print.js') }}" data-log="{{ url_for('reports.print_log') }}"></script>
 </body>

@@ -47,3 +47,8 @@ body.landscape .roster td.nid { white-space: nowrap; }
   .tb-hint { margin-top: 12px; }
 }
 @media (max-width: 767px) { .sheet { padding: 8px; } .tb-form label { flex: 1 1 100%; } }
+/* วันที่ลงจอง (ผู้ใช้ขอ 9 ธ.ค. 2569): ตัวเล็กลง ตัดบรรทัดได้ ไม่ให้ตารางกว้างเกินกระดาษ */
+.roster td.booked { font-size: .85em; }
+/* 12 คอลัมน์ (เพิ่มวันที่ลงจอง): ระยะในช่องแคบลงเล็กน้อย ให้ขนาดตัวอักษร "ใหญ่" ยังพอดี A4 แนวนอน */
+.roster th, .roster td { padding: 3px 3px; }
+.roster td.nid { font-size: .88em; }

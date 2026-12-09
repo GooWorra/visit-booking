@@ -13,7 +13,7 @@ from .reports import COLUMNS, flat_rows
 
 TITLE = "รายชื่อผู้มาเยี่ยมญาติใกล้ชิด"
 WIDTHS = {"ลำดับ": 7, "รหัสผู้ต้องขัง": 14, "ชื่อ–นามสกุลผู้ต้องขัง": 28, "แดน": 7, "ชื่อญาติ": 26, "เลขประจำตัวประชาชน": 19,
-          "ความสัมพันธ์": 14, "เบอร์โทร": 13, "จังหวัด/อำเภอ": 26, "ผู้ประสานงานหลัก": 12, "ช่องทาง": 12,
+          "ความสัมพันธ์": 14, "เบอร์โทร": 13, "จังหวัด/อำเภอ": 26, "ผู้ประสานงานหลัก": 12, "ช่องทาง": 12, "วันที่ลงจอง": 20,
           "วันที่": 22, "รอบ": 22}
 TEXT_COLS = {"รหัสผู้ต้องขัง", "เลขประจำตัวประชาชน", "เบอร์โทร"}
 _BAD = re.compile(r"[\[\]:*?/\\]")
@@ -60,7 +60,7 @@ def _table(ws, start_row: int, headers: list[str], rows: list[list]) -> None:
     ws.oddFooter.center.text = "หน้า &P / &N"
 
 
-def build(groups: list[dict], layout: str) -> io.BytesIO:
+def build(groups: list[dict], layout: str, booked_text: str = "") -> io.BytesIO:
     wb = Workbook()
     wb.remove(wb.active)
     if layout == "single" or not groups:
@@ -72,8 +72,9 @@ def build(groups: list[dict], layout: str) -> io.BytesIO:
             when = thai.thai_date(r["visit_date"], weekday=True)
             period = f"{r['label']} {thai.thai_time(r['start_time'])}–{thai.thai_time(r['end_time'])} น."
             rows += [[when, period] + x for x in flat_rows(gr)]
-        _put(ws, 2, 1, f"{len(groups)} รอบ · ผู้ต้องขัง {sum(len(x['bookings']) for x in groups)} คน · "
-                       f"ญาติ {sum(x['relative_count'] for x in groups)} คน")
+        _put(ws, 2, 1, (f"{booked_text} · " if booked_text else "") +
+             f"{len(groups)} รอบ · ผู้ต้องขัง {sum(len(x['bookings']) for x in groups)} คน · "
+             f"ญาติ {sum(x['relative_count'] for x in groups)} คน")
         _table(ws, 3, ["วันที่", "รอบ", *COLUMNS], rows)
     else:
         used: set[str] = set()
@@ -81,7 +82,8 @@ def build(groups: list[dict], layout: str) -> io.BytesIO:
             ws = wb.create_sheet(_sheet_name(gr, used))
             _put(ws, 1, 1, TITLE).font = Font(bold=True, size=14)
             _put(ws, 2, 1, gr["title"]).font = Font(bold=True)
-            _put(ws, 3, 1, f"ผู้ต้องขัง {len(gr['bookings'])} คน · ญาติ {gr['relative_count']} คน")
+            _put(ws, 3, 1, (f"{booked_text} · " if booked_text else "") +
+                 f"ผู้ต้องขัง {len(gr['bookings'])} คน · ญาติ {gr['relative_count']} คน")
             _table(ws, 4, list(COLUMNS), flat_rows(gr))
             ws.oddHeader.center.text = gr["title"]
     buf = io.BytesIO()
