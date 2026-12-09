@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} · จองเยี่ยมญาติใกล้ชิด</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='fontsize.js') }}"></script>
 </head>
 <body class="{% if g.user %}has-nav{% endif %}">
 {% if g.user %}
@@ -13,6 +14,13 @@
   <a href="{{ url_for(endpoint) }}" title="{{ label }}" class="{{ cls }}{% if bp in bps %} active{% endif %}"
      {% if bp in bps %}aria-current="page"{% endif %}>
     <span class="ico" aria-hidden="true">{{ ico }}</span><span class="txt">{{ label }}</span><span class="txt-s" aria-hidden="true">{{ short }}</span></a>
+{%- endmacro %}
+{% macro fontsize(cls) -%}
+  <div class="fontsize {{ cls }}" role="group" aria-label="ขนาดตัวอักษร">
+    <button type="button" data-fs-step="-1" title="ตัวอักษรเล็กลง" aria-label="ตัวอักษรเล็กลง">ก-</button>
+    <button type="button" data-fs-step="0" title="ขนาดตัวอักษรปกติ" aria-label="ขนาดตัวอักษรปกติ">ก</button>
+    <button type="button" data-fs-step="1" title="ตัวอักษรใหญ่ขึ้น" aria-label="ตัวอักษรใหญ่ขึ้น">ก+</button>
+  </div>
 {%- endmacro %}
 {% macro logout(cls) -%}
   <form method="post" action="{{ url_for('auth.logout') }}" class="logout {{ cls }}">
@@ -29,6 +37,7 @@
   {% if g.user.role == 'admin' %}
   {{ item('imports.index', ('imports',), '⇪', 'นำเข้า Excel', 'นำเข้า', 'extra') }}
   {{ item('settings.index', ('settings', 'rounds'), '⚙', 'ตั้งค่า', 'ตั้งค่า', 'extra') }}
+  {{ fontsize('fs-nav') }}
   <div class="user">{{ ROLES[g.user.role] }}: {{ g.user.display_name }}</div>
   {{ logout('extra') }}
   {# มือถือ: เมนูล่างแสดง 4 ปุ่มหลัก + "อื่น ๆ" (ไม่ใช้ JavaScript) #}
@@ -42,6 +51,7 @@
     </div>
   </details>
   {% else %}
+  {{ fontsize('fs-nav') }}
   <div class="user">{{ ROLES[g.user.role] }}: {{ g.user.display_name }}</div>
   {{ logout('') }}
   {% endif %}
@@ -52,6 +62,7 @@
   <header class="topbar">
     <h1>{% block heading %}{% endblock %}</h1>
     <span class="who">{{ g.user.display_name }} · {{ ROLES[g.user.role] }}</span>
+    {{ fontsize('fs-top') }}
   </header>
   {% endif %}
   {% for w in backup_warnings or [] %}

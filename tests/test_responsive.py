@@ -65,3 +65,18 @@ def test_print_css_a4_page_numbers_and_round_breaks(client):
     login(client, "staff1")
     html = client.get("/reports/print?orient=landscape").get_data(as_text=True)
     assert "@page { size: A4 landscape; }" in html
+
+
+def test_font_size_buttons(client):
+    # ปุ่ม ก- ก ก+ อยู่ในเมนูซ้าย (เดสก์ท็อป) และหัวหน้า (แท็บเล็ต/มือถือ) สคริปต์โหลดใน <head> จากเครื่องนี้
+    login(client, "staff1")
+    html = client.get("/").get_data(as_text=True)
+    assert html.index("fontsize.js") < html.index("</head>")
+    assert html.count('data-fs-step="1"') == 2 and html.count('data-fs-step="-1"') == 2
+    assert 'class="fontsize fs-nav"' in nav(html) and 'class="fontsize fs-top"' in html
+    js = (STATIC / "fontsize.js").read_text(encoding="utf-8")
+    assert "localStorage" in js and "fetch" not in js and "MAX = 2" in js
+    css = (STATIC / "style.css").read_text(encoding="utf-8")
+    assert 'html[data-fs="2"] { font-size: 125%; }' in css and "font: 1rem/1.6" in css
+    # หน้าพิมพ์มีตัวเลือกขนาดของตัวเอง ไม่ใช้ปุ่มนี้
+    assert "fontsize.js" not in client.get("/reports/print").get_data(as_text=True)

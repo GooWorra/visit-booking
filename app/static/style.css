@@ -8,7 +8,7 @@
   --nav-w: 240px;
 }
 * { box-sizing: border-box; }
-body { margin: 0; font: 16px/1.6 "Leelawadee UI", Leelawadee, Tahoma, sans-serif; color: var(--text); background: var(--bg); }
+body { margin: 0; font: 1rem/1.6 "Leelawadee UI", Leelawadee, Tahoma, sans-serif; color: var(--text); background: var(--bg); }
 main { padding: 24px 32px 40px; }
 h1 { font-size: 1.75rem; margin: 0; font-weight: 700; } h2 { font-size: 1.15rem; font-weight: 700; }
 a { color: var(--primary-dark); }
@@ -263,4 +263,49 @@ table.cards tr.sel td:first-child { box-shadow: inset 4px 0 0 var(--primary); }
 @media (min-width: 1400px) {
   .search-layout.has-detail table.cards th:nth-child(n+7), .search-layout.has-detail table.cards td:nth-child(n+7) { display: none; }
   .search-layout.has-detail .results { overflow-x: auto; }
+}
+
+/* ปุ่ม ก- ก ก+ ขนาดตัวอักษรทั้งหน้า (static/fontsize.js ตั้ง data-fs บน <html>) · หน่วย rem ขยายตามทั้งหมด */
+html[data-fs="-1"] { font-size: 87.5%; }
+html[data-fs="1"] { font-size: 112.5%; }
+html[data-fs="2"] { font-size: 125%; }
+.fontsize { display: flex; gap: 4px; align-items: center; }
+.fontsize button, .sidenav .fontsize button { width: auto; flex: 1 1 0; min-height: 40px; padding: 4px 6px; justify-content: center; text-align: center; border: 1px solid var(--line-strong); border-radius: var(--radius-s); background: #fff; color: var(--text); font-weight: 700; line-height: 1; }
+.fontsize button[data-fs-step="-1"] { font-size: .85rem; } .fontsize button[data-fs-step="1"] { font-size: 1.15rem; }
+.fontsize button[aria-pressed="true"] { border-color: var(--primary); color: var(--primary-dark); background: var(--primary-soft); }
+.fontsize button:disabled { opacity: .4; cursor: default; }
+.sidenav .fontsize { margin: auto 6px 0; }
+.sidenav .fontsize + .user { margin-top: 0; }
+.fs-top { display: none; }
+@media (max-width: 1199px) {
+  .sidenav .fs-nav { display: none; }
+  .fs-top { display: flex; margin-left: auto; }
+  .fs-top button { flex: none; min-width: 44px; }
+  .sidenav .user + .logout, .sidenav > .logout:last-child { margin-top: auto; }
+}
+@media (max-width: 767px) {
+  .sidenav .user + .logout, .sidenav > .logout:last-child { margin-top: 0; }
+  .topbar { align-items: center; }
+  .fs-top { margin-left: 0; }
+}
+/* ตัวอักษรใหญ่ (ก+): ตารางกะทัดรัดขึ้น ตัดบรรทัดชื่อ/รหัสได้ · มือถือป้ายหัวข้ออยู่เหนือค่า */
+@media (min-width: 768px) {
+  html[data-fs="1"] table.cards, html[data-fs="2"] table.cards { font-size: .9rem; }
+  html[data-fs="1"] table.cards th, html[data-fs="1"] table.cards td,
+  html[data-fs="2"] table.cards th, html[data-fs="2"] table.cards td { padding: 9px 6px; }
+  html[data-fs="1"] table.cards .name, html[data-fs="1"] table.cards td.mono, html[data-fs="1"] table.cards .badge,
+  html[data-fs="2"] table.cards .name, html[data-fs="2"] table.cards td.mono, html[data-fs="2"] table.cards .badge { white-space: normal; }
+  html[data-fs="2"] td[data-label^="เหตุผล"] { min-width: 10em; }
+}
+@media (max-width: 767px) {
+  html[data-fs="1"] table.cards td, html[data-fs="2"] table.cards td { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+@media (max-width: 767px) {
+  .btn { white-space: normal; }
+  table.cards td, table.cards td[data-label^="เหตุผล"] { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-width: 767px) {
+  main label, main select, main input, main textarea, main fieldset, .stack > *, .form-grid > * { min-width: 0; max-width: 100%; }
+  .search-bar label { flex: 1 1 100%; }
+  .search-bar label select, .search-bar label input { width: 100%; }
 }
