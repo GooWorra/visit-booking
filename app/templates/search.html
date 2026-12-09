@@ -27,7 +27,7 @@
     <td data-label="ชั้น">{{ r.grade_label }}</td>
     <td data-label="แดน">{{ r.ward or '-' }}</td>
     <td data-label="สถานะ"><span class="badge badge-{{ r.elig.status }}">
-      <span aria-hidden="true">{{ {'open': '✔', 'blocked': '✖', 'booked': '●'}[r.elig.status] }}</span> {{ r.elig.label }}</span></td>
+      <span aria-hidden="true">{{ {'open': '✓', 'blocked': '✕', 'booked': '●'}[r.elig.status] }}</span> {{ r.elig.label }}</span></td>
     <td data-label="เหตุผล / หมายเหตุ">
       {% if r.elig.reasons %}<ul class="reasons">{% for x in r.elig.reasons %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
       {% if r.elig.notes %}<ul class="notes">{% for x in r.elig.notes %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}

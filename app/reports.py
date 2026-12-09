@@ -16,7 +16,8 @@ from .relatives import format_nid, full_name
 bp = Blueprint("reports", __name__, url_prefix="/reports")
 
 FONT_SIZES = {"small": ("เล็ก", "11pt"), "medium": ("กลาง", "13pt"), "large": ("ใหญ่", "15pt")}
-ORIENTATIONS = {"portrait": "แนวตั้ง", "landscape": "แนวนอน"}
+# แนวนอนเป็นค่าเริ่มต้นตั้งแต่เพิ่มคอลัมน์เลขประจำตัวประชาชน (แนวตั้งคอลัมน์แคบ เบราว์เซอร์จะย่อทั้งหน้า)
+ORIENTATIONS = {"landscape": "แนวนอน", "portrait": "แนวตั้ง"}
 EXCEL_LAYOUTS = {"per_round": "แยกชีตต่อรอบ", "single": "รวมชีตเดียว"}
 COLUMNS = ("ลำดับ", "รหัสผู้ต้องขัง", "ชื่อ–นามสกุลผู้ต้องขัง", "แดน", "ชื่อญาติ", "เลขประจำตัวประชาชน",
            "ความสัมพันธ์", "เบอร์โทร", "จังหวัด/อำเภอ", "ผู้ประสานงานหลัก", "ช่องทาง")
@@ -142,7 +143,7 @@ def roster_excel():
 @bp.route("/print")
 def print_preview():
     font = _choice("font", FONT_SIZES, "medium")
-    orient = _choice("orient", ORIENTATIONS, "portrait")
+    orient = _choice("orient", ORIENTATIONS, "landscape")
     ids = _selected_ids()
     groups = roster(get_db(), ids)
     _audit_export("report_print_preview", groups, font=font, orient=orient)
@@ -155,6 +156,6 @@ def print_preview():
 def print_log():
     """บันทึกเมื่อสั่งพิมพ์จริง (เบราว์เซอร์เรียกตอน beforeprint)"""
     font = _choice("font", FONT_SIZES, "medium")
-    orient = _choice("orient", ORIENTATIONS, "portrait")
+    orient = _choice("orient", ORIENTATIONS, "landscape")
     _audit_export("report_print", roster(get_db(), _selected_ids()), font=font, orient=orient)
     return ("", 204)

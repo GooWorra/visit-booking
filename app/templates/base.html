@@ -21,7 +21,7 @@
   </form>
 {%- endmacro %}
 <nav class="sidenav" aria-label="เมนูหลัก">
-  <div class="brand"><span class="ico" aria-hidden="true">🏛</span><span class="txt">จองเยี่ยมญาติ</span></div>
+  <div class="brand"><span class="ico" aria-hidden="true">🏛</span><span class="txt">เยี่ยมญาติใกล้ชิด</span></div>
   {{ item('search.index', ('search', 'booking', 'relatives'), '🔍', 'ค้นหาและตรวจสิทธิ', 'ค้นหา') }}
   {{ item('conflicts.index', ('conflicts',), '⚠', 'ตรวจสอบความขัดแย้ง', 'ขัดแย้ง') }}
   {{ item('reports.index', ('reports',), '📊', 'รายงาน', 'รายงาน') }}
@@ -29,6 +29,7 @@
   {% if g.user.role == 'admin' %}
   {{ item('imports.index', ('imports',), '⇪', 'นำเข้า Excel', 'นำเข้า', 'extra') }}
   {{ item('settings.index', ('settings', 'rounds'), '⚙', 'ตั้งค่า', 'ตั้งค่า', 'extra') }}
+  <div class="user">{{ ROLES[g.user.role] }}: {{ g.user.display_name }}</div>
   {{ logout('extra') }}
   {# มือถือ: เมนูล่างแสดง 4 ปุ่มหลัก + "อื่น ๆ" (ไม่ใช้ JavaScript) #}
   <details class="more">
@@ -41,6 +42,7 @@
     </div>
   </details>
   {% else %}
+  <div class="user">{{ ROLES[g.user.role] }}: {{ g.user.display_name }}</div>
   {{ logout('') }}
   {% endif %}
 </nav>

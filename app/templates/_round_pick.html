@@ -1,4 +1,4 @@
-<fieldset class="round-pick"><legend><b>รอบเยี่ยม <span class="req">*</span></b></legend>
+<fieldset class="round-pick"><legend class="step-title">{{ round_num or "" }}เลือกรอบเยี่ยม <span class="req">*</span></legend>
 {% for r in rounds %}
   <label class="{% if not r.selectable %}full{% endif %}">
     <input type="radio" name="round_id" value="{{ r.id }}" required {% if not r.selectable %}disabled{% endif %}

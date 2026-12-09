@@ -1,24 +1,38 @@
 {% extends "base.html" %}
+{% from "_booking_fields.html" import ward_field, channel_field with context %}
 {% block title %}รับจอง{% endblock %}
-{% block heading %}รับจอง{% endblock %}
+{% block heading %}<span class="muted">รับจอง ›</span> <span class="mono">{{ p.code }}</span> {{ p.full_name }}{% endblock %}
 {% block content %}
-<section class="panel">
-  <dl class="kv summary"><dt>รหัส</dt><dd class="mono">{{ p.code }}</dd><dt>ชื่อ–นามสกุล</dt><dd>{{ p.full_name }}</dd>
-    <dt>ประเภท / ชั้น</dt><dd>{{ p.ptype }} · {{ grade_label(p.grade) }}</dd>
-    <dt>สถานะ</dt><dd><span class="badge badge-{{ p.elig.status }}">{{ p.elig.label }}</span></dd></dl>
-  {% if p.elig.reasons %}<ul class="reasons">{% for x in p.elig.reasons %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
-  {% if p.elig.notes %}<ul class="notes">{% for x in p.elig.notes %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
-</section>
+<p class="actions"><span class="badge badge-{{ p.elig.status }}">{{ {'open': '✓', 'blocked': '✕', 'booked': '●'}[p.elig.status] }} {{ p.elig.label }}</span>
+  <span class="muted">{{ p.ptype }} · {{ grade_label(p.grade) }}</span></p>
+{% if p.elig.reasons %}<ul class="reasons">{% for x in p.elig.reasons %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+{% if p.elig.notes %}<ul class="notes">{% for x in p.elig.notes %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
 {% if error %}<p class="flash flash-error" role="alert">{{ error }}</p>{% endif %}
 {% if p.elig.can_book %}
-<form method="post" class="panel stack">
+<form method="post" class="two-col" id="booking-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  {% with form_round=form.round_id %}{% include "_round_pick.html" %}{% endwith %}
-  {% with form_channel=form.channel, form_ward=form.ward %}{% include "_booking_fields.html" %}{% endwith %}
-  <p class="hint">จองได้ 1 ครั้งต่อผู้ต้องขัง · เพิ่มรายชื่อญาติได้หลังบันทึก · <a href="{{ url_for('conditions.index') }}" target="_blank">ดูเงื่อนไขการเยี่ยม</a></p>
-  <div class="actions"><button type="submit" class="primary">บันทึกการจอง</button>
-    <a class="btn" href="{{ url_for('search.index', q=p.code) }}">ยกเลิก กลับหน้าค้นหา</a></div>
+  <div class="stack" style="max-width:none">
+    {{ ward_field(form.ward, '1. ') }}
+    <p class="hint" style="margin:-6px 0 0">ต้องเลือกแดนก่อนบันทึก</p>
+    {% with form_round=form.round_id, round_num='2. ' %}{% include "_round_pick.html" %}{% endwith %}
+    <div><div class="step-title">3. ญาติผู้เยี่ยม</div>
+      <p class="note-box">เพิ่มรายชื่อญาติ (สูงสุด {{ s.max_relatives }} คน) ได้หลังกดบันทึก ที่หน้ารายละเอียดการจอง</p></div>
+    {{ channel_field(form.channel, '4. ') }}
+  </div>
+  <aside class="panel side-panel" aria-label="สรุปก่อนบันทึก">
+    <h2>สรุปก่อนบันทึก</h2>
+    <dl>
+      <dt>ผู้ต้องขัง</dt><dd><span class="mono">{{ p.code }}</span> {{ p.full_name }}</dd>
+      <dt>แดน</dt><dd data-sum="ward">-</dd>
+      <dt>รอบ</dt><dd data-sum="round_id">-</dd>
+      <dt>ช่องทาง</dt><dd data-sum="channel">-</dd>
+    </dl>
+    <p class="note-box">จองได้ 1 ครั้งต่อผู้ต้องขัง · แก้ไขภายหลังได้ที่หน้ารายละเอียดการจอง · <a href="{{ url_for('conditions.index') }}" target="_blank">ดูเงื่อนไขการเยี่ยม</a></p>
+    <div class="actions"><button type="submit" class="primary">บันทึกการจอง</button>
+      <a class="btn" href="{{ url_for('search.index', q=p.code) }}">ยกเลิก กลับหน้าค้นหา</a></div>
+  </aside>
 </form>
+<script src="{{ url_for('static', filename='booking.js') }}"></script>
 {% else %}
 <p class="flash flash-error">จองไม่ได้ — ผู้ต้องขังนี้ไม่ผ่านเกณฑ์ตามเหตุผลข้างบน</p>
 <p><a class="btn" href="{{ url_for('search.index', q=p.code) }}">กลับหน้าค้นหา</a></p>

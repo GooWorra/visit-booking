@@ -2,13 +2,17 @@
 import json
 
 from conftest import csrf
-from test_reports import seed
+from test_reports import NID_TEXT, seed
 
 
 def test_preview_defaults_and_page_breaks(staff, conn):
     seed(conn)
     html = staff.get("/reports/print").get_data(as_text=True)
-    assert "size: A4 portrait" in html and "font-size: 13pt" in html  # ค่าเริ่มต้น: กลาง
+    # ค่าเริ่มต้น: ตัวกลาง แนวนอน (มีคอลัมน์เลขประจำตัวประชาชน แนวตั้งแคบเกิน)
+    assert "size: A4 landscape" in html and "font-size: 13pt" in html
+    assert "เลขประจำตัวประชาชน" in html and NID_TEXT in html
+    # แนวตั้ง: ตัดบรรทัดเลขบัตรได้เฉพาะหลังขีด
+    assert "0-<wbr>1234-<wbr>56789-<wbr>01-<wbr>6" in staff.get("/reports/print?orient=portrait").get_data(as_text=True)
     assert html.count('<section class="sheet">') == conn.execute("SELECT count(*) FROM rounds").fetchone()[0]
     assert "2570" in html and "รอบเช้า" in html and "ไม่มีผู้จองในรอบนี้" in html
     assert "ชั้นดี" not in html

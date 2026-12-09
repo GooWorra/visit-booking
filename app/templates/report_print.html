@@ -36,7 +36,7 @@
     {% for x in rels %}<tr>
       {% if loop.first %}<td rowspan="{{ rels|length }}" class="c">{{ b.no }}</td><td rowspan="{{ rels|length }}">{{ b.code }}</td>
       <td rowspan="{{ rels|length }}">{{ b.full_name }}</td><td rowspan="{{ rels|length }}" class="c">{{ b.ward or '-' }}</td>{% endif %}
-      {% if x %}<td>{{ x.name }}</td><td class="nid">{{ x.nid or '-' }}</td><td>{{ x.relationship }}</td><td>{{ x.phone or '-' }}</td><td>{{ x.place or '-' }}</td>
+      {% if x %}<td>{{ x.name }}</td><td class="nid">{% if x.nid and orient == 'landscape' %}{{ x.nid }}{% elif x.nid %}{% for part in x.nid.split('-') %}{{ part }}{% if not loop.last %}-<wbr>{% endif %}{% endfor %}{% else %}-{% endif %}</td><td>{{ x.relationship }}</td><td>{{ x.phone or '-' }}</td><td>{{ x.place or '-' }}</td>
       <td class="c">{{ '✔ หลัก' if x.primary else '-' }}</td>{% else %}<td colspan="6">(ยังไม่มีญาติ)</td>{% endif %}
       {% if loop.first %}<td rowspan="{{ rels|length }}">{{ b.channel }}</td>{% endif %}</tr>{% endfor %}
     </tbody>{% else %}<tbody><tr><td colspan="{{ columns|length }}" class="c">ไม่มีผู้จองในรอบนี้</td></tr></tbody>{% endfor %}

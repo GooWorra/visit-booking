@@ -9,7 +9,7 @@
   <li>อัปเดต<b>{{ c.updated }}</b></li>
   <li class="st-problem">มีปัญหา (ไม่นำเข้า)<b>{{ c.problem }}</b></li>
   <li class="st-review">รอตรวจสอบ<b>{{ c.review }}</b></li>
-  <li class="st-review">ค่าล็อกต่างจาก Excel<b>{{ c.conflict }}</b></li>
+  <li class="st-conflict">ค่าล็อกต่างจาก Excel<b>{{ c.conflict }}</b></li>
   <li>ไม่เปลี่ยน<b>{{ c.unchanged }}</b></li>
 </ul>
 {% if dup %}<p class="flash flash-warning">ไฟล์นี้เคยนำเข้าแล้วเมื่อ {{ dup.imported_at|thai_datetime }}</p>{% endif %}

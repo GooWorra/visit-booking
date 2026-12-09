@@ -1,8 +1,12 @@
-<div class="form-grid">
-  <label>ช่องทางรับเรื่อง <span class="req">*</span>
-    <select name="channel" required><option value="">— เลือก —</option>
-      {% for c in s.channels %}<option {% if c == form_channel %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
-  <label>แดน <span class="req">*</span>
-    <select name="ward" required><option value="">— เลือก —</option>
-      {% for w in s.wards %}<option value="{{ w }}" {% if w == form_ward %}selected{% endif %}>แดน {{ w }}</option>{% endfor %}</select></label>
-</div>
+{# แดน/ช่องทาง เป็นปุ่มแคปซูล (แบบหน้า 2) · ใช้ทั้งรับจองและแก้ไขการจอง #}
+{% macro ward_field(form_ward, num='') -%}
+<fieldset class="chips"><legend class="step-title">{{ num }}แดน <span class="req">*</span> <span class="pill-note">จำเป็น · ไม่มีในไฟล์ Excel</span></legend>
+  {% for w in s.wards %}<label><input type="radio" name="ward" value="{{ w }}" required {% if w|string == form_ward|string %}checked{% endif %}> แดน {{ w }}</label>{% endfor %}
+</fieldset>
+{%- endmacro %}
+{% macro channel_field(form_channel, num='') -%}
+<fieldset class="chips"><legend class="step-title">{{ num }}ช่องทางรับเรื่อง <span class="req">*</span></legend>
+  {% for c in s.channels %}<label><input type="radio" name="channel" value="{{ c }}" required {% if c == form_channel %}checked{% endif %}> {{ c }}</label>{% endfor %}
+</fieldset>
+{%- endmacro %}
+{% if not macros_only %}{{ ward_field(form_ward) }}{{ channel_field(form_channel) }}{% endif %}
