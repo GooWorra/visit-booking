@@ -82,3 +82,16 @@ def test_html_escaped(staff, conn):
     conn.execute("INSERT INTO prisoners(code, full_name, ptype) VALUES ('9900000099', '<script>x</script>', 'ผู้ต้องขังระหว่าง สอบสวน')")
     html = staff.get("/?q=script").get_data(as_text=True)
     assert "<script>x" not in html and "&lt;script&gt;" in html
+
+
+def test_detail_panel(staff, data, conn):
+    # ไม่มีคำค้น: ไม่มีแผง · มีคำค้น: เลือกคนแรก · ?sel= เลือกคนที่กด
+    assert 'id="detail"' not in staff.get("/").get_data(as_text=True)
+    pid = conn.execute("SELECT id FROM prisoners WHERE code = '9900000001'").fetchone()[0]
+    html = staff.get(f"/?q=99&sel={pid}").get_data(as_text=True)
+    panel = html[html.index('id="detail"'):html.index("</aside>")]
+    assert "9900000001" in panel and "เปิดรับจองได้" in panel
+    assert "รอบที่เปิดรับจอง" in panel and "จองแล้ว 0/" in panel and f"/bookings/new/{pid}" in panel
+    assert 'class="st-open sel"' in html
+    assert f"sel={pid}" in html  # กดชื่อในตารางเพื่อเลือก
+    assert 'id="detail"' in staff.get("/?q=99&sel=abc").get_data(as_text=True)

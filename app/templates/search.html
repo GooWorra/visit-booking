@@ -15,14 +15,41 @@
 <p class="hint">เกณฑ์ปัจจุบัน: ประเภทที่เปิดรับ {{ settings.open_types|join(', ') }} · {{ settings.grade_minimum }}ขึ้นไป · จองได้ 1 ครั้งต่อผู้ต้องขัง</p>
 <p class="count" role="status">พบ {{ total }} ราย{% if pages > 1 %} · หน้า {{ page }}/{{ pages }}{% endif %}</p>
 
+{% macro pick(r) %}{{ url_for('search.index', q=q, status=status, page=page, sel=r.id) }}#detail{% endmacro %}
 {% if rows %}
+<div class="search-layout{% if selected %} has-detail{% endif %}">
+{% if selected %}{% set p = selected %}
+<aside class="panel side-panel detail" id="detail" aria-label="รายละเอียดผู้ต้องขังที่เลือก">
+  <p class="muted" style="margin:0">รหัส <span class="mono">{{ p.code }}</span>{% if p.ward %} · แดน {{ p.ward }}{% endif %}</p>
+  <h2>{{ p.full_name }}</h2>
+  <p style="margin:0">{{ p.grade_label }} · {{ p.ptype }}</p>
+  <div class="status-box status-{{ p.elig.status }}">{{ {'open': '✓', 'blocked': '✕', 'booked': '●'}[p.elig.status] }} {{ p.elig.label }}</div>
+  {% if p.elig.reasons %}<div><b>เหตุผลที่ตรวจพบ</b><ul class="reasons">{% for x in p.elig.reasons %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if p.elig.notes %}<ul class="notes">{% for x in p.elig.notes %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+  {% if p.booking_id %}
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('booking.detail', bid=p.booking_id) }}">ดูการจอง</a></div>
+  {% elif p.elig.can_book %}
+  <b>รอบที่เปิดรับจอง</b>
+  {% for r in open_rounds %}{% set pct = (100 * r.booked / r.quota)|round|int if r.quota else 100 %}
+  <div class="round-card"><b>{{ r.text }}</b>
+    <span class="muted">จองแล้ว {{ r.booked }}/{{ r.quota }} คน · เหลือ {{ r.quota - r.booked }}</span>
+    <span class="bar{% if pct >= 90 %} bar-high{% endif %}" role="img" aria-label="จองแล้ว {{ pct }}%"><span style="width: {{ pct }}%"></span></span></div>
+  {% else %}<p class="muted">ไม่มีรอบที่ยังว่าง</p>{% endfor %}
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('booking.new', pid=p.id) }}">เปิดแบบฟอร์มรับจอง</a></div>
+  {% else %}
+  <p class="note-box">ข้อมูลชั้นและเหตุผลแสดงเฉพาะเจ้าหน้าที่ ไม่แสดงให้ญาติเห็น</p>
+  {% endif %}
+  <p style="margin:0"><a href="{{ url_for('prisoners.edit', pid=p.id) }}">แก้ไขข้อมูลผู้ต้องขัง ›</a></p>
+</aside>
+{% endif %}
+<div class="results">
 <table class="cards">
   <thead><tr><th>รหัส</th><th>ชื่อ–นามสกุล</th><th>ประเภท</th><th>ชั้น</th><th>แดน</th><th>สถานะ</th><th>เหตุผล / หมายเหตุ</th><th>ดำเนินการ</th></tr></thead>
   <tbody>
   {% for r in rows %}
-  <tr class="st-{{ r.elig.status }}">
+  <tr class="st-{{ r.elig.status }}{% if selected and selected.id == r.id %} sel{% endif %}">
     <td data-label="รหัส" class="mono">{{ r.code }}</td>
-    <td data-label="ชื่อ–นามสกุล" class="name"><a href="{{ url_for('prisoners.edit', pid=r.id) }}">{{ r.full_name }}</a></td>
+    <td data-label="ชื่อ–นามสกุล" class="name"><a href="{{ pick(r) }}">{{ r.full_name }}</a></td>
     <td data-label="ประเภท">{{ r.ptype }}</td>
     <td data-label="ชั้น">{{ r.grade_label }}</td>
     <td data-label="แดน">{{ r.ward or '-' }}</td>
@@ -47,6 +74,9 @@
   {% if page < pages %}<a href="{{ url_for('search.index', q=q, status=status, page=page+1) }}">ถัดไป ›</a>{% endif %}
 </nav>
 {% endif %}
+<p class="hint">กดชื่อเพื่อดูรายละเอียดด้านขวา · ชื่อซ้ำได้ แยกด้วยรหัสผู้ต้องขัง</p>
+</div>
+</div>
 {% else %}
 <p class="empty">ไม่พบผู้ต้องขังที่ตรงกับคำค้น</p>
 {% endif %}

@@ -238,3 +238,29 @@ input, select, textarea { max-width: 100%; }
   table.cards td .actions > * { flex: 1 1 auto; }
 }
 @media (max-width: 767px) { table.cards td::before { white-space: normal; } table.cards td.name { white-space: normal; } }
+
+/* หน้าค้นหา: ตาราง + แผงรายละเอียดด้านขวา (แบบหน้า 1) · จอแคบแผงอยู่เหนือตาราง */
+.search-layout.has-detail { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); align-items: start; }
+.search-layout.has-detail .detail { grid-column: 2; grid-row: 1; }
+.search-layout.has-detail .results { grid-column: 1; grid-row: 1; min-width: 0; }
+.detail h2 { font-size: 1.5rem; margin: 0; }
+table.cards tr.sel td { background: #f0fdfa; }
+table.cards tr.sel td:first-child { box-shadow: inset 4px 0 0 var(--primary); }
+.status-box { padding: 10px 16px; border-radius: var(--radius-s); font-weight: 700; font-size: 1.05rem; }
+.status-open { background: var(--ok-bg); color: var(--ok); }
+.status-blocked { background: var(--no-bg); color: var(--no); }
+.status-booked { background: var(--bk-bg); color: var(--bk); }
+.round-card { border: 1px solid var(--line); border-radius: var(--radius-s); padding: 10px 14px; display: grid; gap: 4px; }
+.bar { display: block; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--primary); }
+.bar.bar-high > span { background: #c2410c; }
+@media (max-width: 1399px) {
+  .search-layout.has-detail { grid-template-columns: 1fr; }
+  .search-layout.has-detail .detail, .search-layout.has-detail .results { grid-column: 1; grid-row: auto; }
+  .detail { position: static; }
+}
+/* มีแผงรายละเอียด: ตารางเหลือคอลัมน์หลัก (เหตุผล/ดำเนินการ อยู่ในแผงแล้ว) */
+@media (min-width: 1400px) {
+  .search-layout.has-detail table.cards th:nth-child(n+7), .search-layout.has-detail table.cards td:nth-child(n+7) { display: none; }
+  .search-layout.has-detail .results { overflow-x: auto; }
+}

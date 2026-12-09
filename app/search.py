@@ -77,5 +77,16 @@ def index():
     total = len(rows)
     pages = max(1, -(-total // PAGE_SIZE))
     page = min(page, pages)
-    return render_template("search.html", q=q, status=status, rows=rows[(page - 1) * PAGE_SIZE: page * PAGE_SIZE],
-                           total=total, page=page, pages=pages, settings=s)
+    shown = rows[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]
+    # แผงรายละเอียดด้านขวา (แบบหน้า 1): ผู้ที่เลือก (?sel=) หรือคนแรกเมื่อมีคำค้น
+    try:
+        sel_id = int(request.args.get("sel", 0))
+    except ValueError:
+        sel_id = 0
+    selected = next((r for r in shown if r["id"] == sel_id), None) or (shown[0] if q and shown else None)
+    open_rounds = []
+    if selected and selected["elig"].can_book:
+        from .booking import round_options  # หลีกเลี่ยง import วน (booking ใช้ search)
+        open_rounds = [r for r in round_options(get_db()) if r["selectable"]][:4]
+    return render_template("search.html", q=q, status=status, rows=shown, selected=selected,
+                           open_rounds=open_rounds, total=total, page=page, pages=pages, settings=s)
