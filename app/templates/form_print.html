@@ -9,6 +9,14 @@
 <body>
 {#- แบบฟอร์มจองเยี่ยมญาติใกล้ชิด A5: กระดาษ A4 แนวนอน 1 แผ่นต่อการจอง ซ้าย–ขวาเหมือนกัน ฉีกตามเส้นปะ -#}
 {% macro dots(v, cls='') -%}<span class="f {{ cls }}">{{ v if v else '' }}</span>{%- endmacro %}
+{#- ช่องลงชื่อ: เส้นจุดอยู่กึ่งกลางตรงกับชื่อในวงเล็บ (ผู้ใช้แจ้ง 11 ธ.ค. 2569 ลายเซ็นไม่ตรงชื่อ) -#}
+{% macro sig(cls, suffix, name, position='', blank=false) -%}
+<div class="sigblock {{ cls }}">
+  <p class="sigrow"><span class="dl"><span class="pre">(ลงชื่อ)</span>{% if suffix %}<span class="suf">{{ suffix }}</span>{% endif %}</span></p>
+  <p class="signame">({% if name %}{{ name }}{% elif blank %}<span class="blank"></span>{% else %}<span class="nd"></span>{% endif %})</p>
+  {% if position %}<p class="sigpos">{{ lines(position) }}</p>{% endif %}
+</div>
+{%- endmacro %}
 {% macro lines(text) -%}{% for ln in (text or '').split('\n') %}{{ ln }}{% if not loop.last %}<br>{% endif %}{% endfor %}{%- endmacro %}
 {% macro copy(it) -%}{% set r1 = it.rels[0] %}
 <section class="copy">
@@ -28,22 +36,17 @@
   <div class="line">มีความประสงค์ขออนุญาตเยี่ยมผู้ต้องขังชื่อ น.ช.{{ dots(it.full_name, 'grow gap') }}</div>
   <div class="visit"><b>{{ it.visit.day }}</b><br><b>{{ it.visit.time }}</b> <span class="ward">(ผู้ต้องขังแดน {{ it.ward or '.....' }})</span></div>
   <p class="para">จึงเรียนมาเพื่อโปรดพิจารณาอนุญาต โดยข้าพเจ้าและคณะผู้เข้าเยี่ยมจะปฏิบัติตามคำแนะนำของเจ้าหน้าที่ และกฎระเบียบของเรือนจำกลางเชียงใหม่ทุกประการ หากข้าพเจ้าและคณะผู้เข้าเยี่ยมไม่ปฏิบัติตามกฎระเบียบดังกล่าว ยินดีให้ดำเนินการตามกฎระเบียบ กฎหมายทั้งทางแพ่งและทางอาญา ขอแสดงความนับถือ</p>
-  <div class="sign c">
-    <p>(ลงชื่อ)..................................................ผู้ขอเยี่ยม</p>
-    <p>(&nbsp;<span class="blank"></span>&nbsp;)</p>
-  </div>
+  {{ sig('applicant', 'ผู้ขอเยี่ยม', '', blank=true) }}
   <div class="two">
-    <div><p>เรียน หัวหน้าฝ่ายทัณฑปฏิบัติ</p><p class="sub">- ตรวจสอบหลักฐานแล้วถูกต้อง</p><p class="sig">(ลงชื่อ)....................................</p>
-      <p class="c">(....................................)</p><p class="c">เจ้าหน้าที่ตรวจสอบหลักฐาน/รับรอง</p></div>
-    <div><p>เรียน ผู้บัญชาการเรือนจำฯ</p><p class="sub">- เห็นควรอนุญาต</p><p class="sig">(ลงชื่อ)....................................</p>
-      <p class="c">({{ signers.head_name or '....................................' }})</p><p class="c">{{ lines(signers.head_position) }}</p></div>
+    <div><p>เรียน หัวหน้าฝ่ายทัณฑปฏิบัติ</p><p class="sub">- ตรวจสอบหลักฐานแล้วถูกต้อง</p>
+      {{ sig('col', '', '', 'เจ้าหน้าที่ตรวจสอบหลักฐาน/รับรอง') }}</div>
+    <div><p>เรียน ผู้บัญชาการเรือนจำฯ</p><p class="sub">- เห็นควรอนุญาต</p>
+      {{ sig('col head', '', signers.head_name, signers.head_position) }}</div>
   </div>
   <div class="bottom">
-    <div class="c">
-      <p class="choice"><span class="circle"></span>อนุญาต <span class="circle"></span>ไม่อนุญาต</p>
-      <p class="sig2">(ลงชื่อ)......................................ผู้อนุญาต</p>
-      <p>({{ signers.approver_name or '....................................' }})</p>
-      <p class="pos">{{ lines(signers.approver_position) }}</p>
+    <div>
+      <p class="choice c"><span class="circle"></span>อนุญาต <span class="circle"></span>ไม่อนุญาต</p>
+      {{ sig('approver', 'ผู้อนุญาต', signers.approver_name, signers.approver_position) }}
     </div>
     <div class="count">
       <div>ผู้ใหญ่ ชาย ...... หญิง ...... คน</div>
@@ -72,6 +75,7 @@
   {% for i in ids %}<input type="hidden" name="round" value="{{ i }}">{% endfor %}
   {% if booked %}<input type="hidden" name="from" value="{{ booked[0] }}"><input type="hidden" name="to" value="{{ booked[1] }}">{% endif %}
 </form>
+<script src="{{ url_for('static', filename='form_fit.js') }}"></script>
 <script src="{{ url_for('static', filename='report_print.js') }}" data-log="{{ url_for('reports.form_print_log') }}"></script>
 </body>
 </html>

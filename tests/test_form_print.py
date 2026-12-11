@@ -65,7 +65,11 @@ def test_signers_defaults_blank_names(staff, conn):
     seed(conn)
     html = staff.get(f"/reports/forms?booking={_bid(conn, '9900000003')}").get_data(as_text=True)
     assert "หัวหน้าฝ่ายทัณฑปฏิบัติ" in html and "ปฏิบัติราชการแทน ผู้บัญชาการเรือนจำกลางเชียงใหม่" in html
-    assert "(....................................)" in html   # ยังไม่ตั้งชื่อ = เส้นจุดให้เขียน
+    assert html.count('<p class="signame">(<span class="nd"></span>)</p>') == 6   # ยังไม่ตั้งชื่อ = เส้นจุดให้เขียน (3 ช่อง × 2 ชุด)
+    # ช่องลงชื่อ: (ลงชื่อ) อยู่ในเส้นจุด จึงจัดกลางตรงกับชื่อ (ผู้ใช้แจ้ง 11 ธ.ค. 2569) · มีสคริปต์ย่อให้พอดีแผ่น
+    assert html.count('<span class="dl"><span class="pre">(ลงชื่อ)</span>') == 8
+    assert '<span class="suf">ผู้ขอเยี่ยม</span>' in html and '<span class="suf">ผู้อนุญาต</span>' in html
+    assert "form_fit.js" in html
 
 
 def test_admin_edits_signers_with_audit(admin, conn):
