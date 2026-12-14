@@ -50,7 +50,7 @@ def test_export_is_audited_without_personal_data(staff, conn):
     staff.get(f"/reports/roster.xlsx?layout=single&round={r1}")
     row = conn.execute("SELECT * FROM audit_log WHERE action = 'report_export_excel'").fetchone()
     d = json.loads(row["detail"])
-    assert d == {"rounds": [r1], "bookings": 3, "relatives": 3, "layout": "single"}
+    assert d == {"rounds": [r1], "bookings": 3, "relatives": 3, "layout": "single", "content": "full"}
     assert row["user_id"] is not None
 
 

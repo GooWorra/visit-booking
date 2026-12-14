@@ -14,7 +14,8 @@
 <div class="toolbar no-print">
   <form method="get" action="{{ url_for('reports.print_preview') }}" class="tb-form">
     {% for i in ids %}<input type="hidden" name="round" value="{{ i }}">{% endfor %}{% if booked %}<input type="hidden" name="from" value="{{ booked[0] }}"><input type="hidden" name="to" value="{{ booked[1] }}">{% endif %}
-    <a class="btn" href="{{ url_for('reports.roster_view', round=ids, **({'from': booked[0], 'to': booked[1]} if booked else {})) }}">‹ กลับ</a>
+    <a class="btn" href="{{ url_for('reports.roster_view', **back_args) }}">‹ กลับ</a>
+    <label>รูปแบบ <select name="content" onchange="this.form.submit()">{% for k, v in contents.items() %}<option value="{{ k }}" {% if k == content %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
     <label>ขนาดตัวอักษร <select name="font" onchange="this.form.submit()">{% for k, v in fonts.items() %}<option value="{{ k }}" {% if k == font %}selected{% endif %}>{{ v[0] }}</option>{% endfor %}</select></label>
     <label>แนวกระดาษ <select name="orient" onchange="this.form.submit()">{% for k, v in orientations.items() %}<option value="{{ k }}" {% if k == orient %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
     <noscript><button type="submit">ปรับ</button></noscript>
@@ -32,21 +33,25 @@
         <div class="ph-count">{% if booked_text %}{{ booked_text }} · {% endif %}ผู้ต้องขัง {{ gr.bookings|length }} คน · ญาติ {{ gr.relative_count }} คน</div></th></tr>
       <tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr>
     </thead>
-    {% for b in gr.bookings %}{% set rels = b.relatives or [none] %}<tbody>
+    {% if content == 'prisoners' %}{% if gr.bookings %}<tbody>{% for b in gr.bookings %}<tr>
+      <td class="c">{{ b.no }}</td><td>{{ b.code }}</td><td>{{ b.full_name }}</td><td class="c">{{ b.ward or '-' }}</td>
+      <td class="c">{{ b.relatives|length }}</td><td>{{ b.channel }}</td><td class="booked">{{ b.booked_on }}</td></tr>{% endfor %}</tbody>
+    {% else %}<tbody><tr><td colspan="{{ columns|length }}" class="c">ไม่มีผู้จองในรอบนี้</td></tr></tbody>{% endif %}
+    {% else %}{% for b in gr.bookings %}{% set rels = b.relatives or [none] %}<tbody>
     {% for x in rels %}<tr>
       {% if loop.first %}<td rowspan="{{ rels|length }}" class="c">{{ b.no }}</td><td rowspan="{{ rels|length }}">{{ b.code }}</td>
       <td rowspan="{{ rels|length }}">{{ b.full_name }}</td><td rowspan="{{ rels|length }}" class="c">{{ b.ward or '-' }}</td>{% endif %}
       {% if x %}<td>{{ x.name }}</td><td class="nid">{% if x.nid and orient == 'landscape' %}{{ x.nid }}{% elif x.nid %}{% for part in x.nid.split('-') %}{{ part }}{% if not loop.last %}-<wbr>{% endif %}{% endfor %}{% else %}-{% endif %}</td><td>{{ x.relationship }}</td><td>{{ x.phone or '-' }}</td><td>{{ x.place or '-' }}</td>
       <td class="c">{{ '✔ หลัก' if x.primary else '-' }}</td>{% else %}<td colspan="6">(ยังไม่มีญาติ)</td>{% endif %}
       {% if loop.first %}<td rowspan="{{ rels|length }}">{{ b.channel }}</td><td rowspan="{{ rels|length }}" class="booked">{{ b.booked_date }}<br>{{ b.booked_time }}</td>{% endif %}</tr>{% endfor %}
-    </tbody>{% else %}<tbody><tr><td colspan="{{ columns|length }}" class="c">ไม่มีผู้จองในรอบนี้</td></tr></tbody>{% endfor %}
+    </tbody>{% else %}<tbody><tr><td colspan="{{ columns|length }}" class="c">ไม่มีผู้จองในรอบนี้</td></tr></tbody>{% endfor %}{% endif %}
   </table>
 </section>
 {% else %}<p class="sheet">{% if booked %}ไม่มีการจองที่{{ booked_text }}{% else %}ยังไม่มีรอบ{% endif %}</p>{% endfor %}
 <p class="printed-at">เปิดตัวอย่างเมื่อ {{ printed_at }}</p>
 <form id="print-log" hidden>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <input type="hidden" name="font" value="{{ font }}"><input type="hidden" name="orient" value="{{ orient }}">
+  <input type="hidden" name="font" value="{{ font }}"><input type="hidden" name="orient" value="{{ orient }}">{% if content != 'full' %}<input type="hidden" name="content" value="{{ content }}">{% endif %}
   {% for i in ids %}<input type="hidden" name="round" value="{{ i }}">{% endfor %}
   {% if booked %}<input type="hidden" name="from" value="{{ booked[0] }}"><input type="hidden" name="to" value="{{ booked[1] }}">{% endif %}
 </form>

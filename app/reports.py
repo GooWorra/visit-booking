@@ -20,6 +20,9 @@ FONT_SIZES = {"small": ("เล็ก", "11pt"), "medium": ("กลาง", "13p
 # แนวนอนเป็นค่าเริ่มต้นตั้งแต่เพิ่มคอลัมน์เลขประจำตัวประชาชน (แนวตั้งคอลัมน์แคบ เบราว์เซอร์จะย่อทั้งหน้า)
 ORIENTATIONS = {"landscape": "แนวนอน", "portrait": "แนวตั้ง"}
 EXCEL_LAYOUTS = {"per_round": "แยกชีตต่อรอบ", "single": "รวมชีตเดียว"}
+# รูปแบบรายชื่อ (ผู้ใช้ขอ 14 ธ.ค. 2569): ผู้ต้องขังอย่างเดียว 1 แถวต่อคน หรือ ผู้ต้องขัง + ญาติ 1 แถวต่อญาติ
+CONTENTS = {"full": "ผู้ต้องขัง + ญาติ", "prisoners": "ผู้ต้องขังอย่างเดียว"}
+PRISONER_COLUMNS = ("ลำดับ", "รหัสผู้ต้องขัง", "ชื่อ–นามสกุลผู้ต้องขัง", "แดน", "จำนวนญาติ", "ช่องทาง", "วันที่ลงจอง")
 COLUMNS = ("ลำดับ", "รหัสผู้ต้องขัง", "ชื่อ–นามสกุลผู้ต้องขัง", "แดน", "ชื่อญาติ", "เลขประจำตัวประชาชน",
            "ความสัมพันธ์", "เบอร์โทร", "จังหวัด/อำเภอ", "ผู้ประสานงานหลัก", "ช่องทาง", "วันที่ลงจอง")
 
@@ -91,8 +94,16 @@ def roster(conn, round_ids: list[int] | None = None, booked: tuple[str, str] | N
     return out
 
 
-def flat_rows(group: dict) -> list[list]:
-    """1 แถวต่อญาติ (การจองที่ไม่มีญาติได้ 1 แถว ช่องญาติว่าง) ตามคอลัมน์ COLUMNS"""
+def columns_for(content: str) -> tuple[str, ...]:
+    return PRISONER_COLUMNS if content == "prisoners" else COLUMNS
+
+
+def flat_rows(group: dict, content: str = "full") -> list[list]:
+    """full: 1 แถวต่อญาติ (การจองที่ไม่มีญาติได้ 1 แถว ช่องญาติว่าง) ตาม COLUMNS
+    prisoners: 1 แถวต่อผู้ต้องขัง ตาม PRISONER_COLUMNS"""
+    if content == "prisoners":
+        return [[b["no"], b["code"], b["full_name"], b["ward"] or "-", len(b["relatives"]), b["channel"], b["booked_on"]]
+                for b in group["bookings"]]
     rows = []
     for b in group["bookings"]:
         base = [b["no"], b["code"], b["full_name"], b["ward"] or "-"]
@@ -143,6 +154,16 @@ def _choice(name: str, options: dict, default: str) -> str:
     return v
 
 
+def _filter_args(ids, booked, content) -> dict:
+    """พารามิเตอร์ตัวกรองสำหรับลิงก์กลับหน้ารายชื่อ"""
+    args: dict = {"round": ids}
+    if booked:
+        args.update({"from": booked[0], "to": booked[1]})
+    if content != "full":
+        args["content"] = content
+    return args
+
+
 def _audit_export(action: str, groups: list[dict], booked=None, **extra) -> None:
     conn = get_db()
     if booked:
@@ -162,20 +183,22 @@ def index():
 def roster_view():
     conn = get_db()
     ids, booked = _selected_ids(), _booked_range()
+    content = _choice("content", CONTENTS, "full")
     return render_template("report_roster.html", rounds=all_rounds(conn), selected=set(ids),
-                           groups=roster(conn, ids, booked), columns=COLUMNS, fonts=FONT_SIZES,
+                           groups=roster(conn, ids, booked), columns=columns_for(content), fonts=FONT_SIZES,
                            orientations=ORIENTATIONS, layouts=EXCEL_LAYOUTS, booked=booked,
-                           booked_text=booked_label(booked))
+                           booked_text=booked_label(booked), content=content, contents=CONTENTS)
 
 
 @bp.route("/roster.xlsx")
 def roster_excel():
     from .report_excel import build
     layout = _choice("layout", EXCEL_LAYOUTS, "per_round")
+    content = _choice("content", CONTENTS, "full")
     booked = _booked_range()
     groups = roster(get_db(), _selected_ids(), booked)
-    buf = build(groups, layout, booked_label(booked))
-    _audit_export("report_export_excel", groups, booked, layout=layout)
+    buf = build(groups, layout, booked_label(booked), content)
+    _audit_export("report_export_excel", groups, booked, layout=layout, content=content)
     name = f"รายชื่อเยี่ยมญาติ-{datetime.now():%Y%m%d-%H%M}.xlsx"
     return send_file(buf, as_attachment=True, download_name=name,
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
@@ -185,12 +208,14 @@ def roster_excel():
 def print_preview():
     font = _choice("font", FONT_SIZES, "medium")
     orient = _choice("orient", ORIENTATIONS, "landscape")
+    content = _choice("content", CONTENTS, "full")
     ids, booked = _selected_ids(), _booked_range()
     groups = roster(get_db(), ids, booked)
-    _audit_export("report_print_preview", groups, booked, font=font, orient=orient)
-    return render_template("report_print.html", groups=groups, columns=COLUMNS, font=font, fonts=FONT_SIZES,
-                           orient=orient, orientations=ORIENTATIONS, ids=ids, booked=booked,
-                           booked_text=booked_label(booked),
+    _audit_export("report_print_preview", groups, booked, font=font, orient=orient, content=content)
+    return render_template("report_print.html", groups=groups, columns=columns_for(content), font=font,
+                           fonts=FONT_SIZES, orient=orient, orientations=ORIENTATIONS, ids=ids, booked=booked,
+                           booked_text=booked_label(booked), content=content, contents=CONTENTS,
+                           back_args=_filter_args(ids, booked, content),
                            printed_at=thai.thai_datetime(datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")))
 
 
@@ -199,8 +224,10 @@ def print_log():
     """บันทึกเมื่อสั่งพิมพ์จริง (เบราว์เซอร์เรียกตอน beforeprint)"""
     font = _choice("font", FONT_SIZES, "medium")
     orient = _choice("orient", ORIENTATIONS, "landscape")
+    content = _choice("content", CONTENTS, "full")
     booked = _booked_range()
-    _audit_export("report_print", roster(get_db(), _selected_ids(), booked), booked, font=font, orient=orient)
+    _audit_export("report_print", roster(get_db(), _selected_ids(), booked), booked, font=font, orient=orient,
+                  content=content)
     return ("", 204)
 
 

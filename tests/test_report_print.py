@@ -34,7 +34,7 @@ def test_preview_and_print_are_audited(staff, conn):
     rows = {r["action"]: json.loads(r["detail"]) for r in conn.execute(
         "SELECT action, detail FROM audit_log WHERE entity = 'report'")}
     assert rows["report_print"] == {"rounds": [r1], "bookings": 3, "relatives": 3, "font": "large",
-                                    "orient": "portrait"}
+                                    "orient": "portrait", "content": "full"}
     assert "report_print_preview" in rows
 
 

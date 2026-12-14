@@ -15,8 +15,10 @@
     </div>
     <p class="hint">ใส่ช่องเดียว = วันเดียว · ใช้ร่วมกับการเลือกรอบได้</p>
   </fieldset>
+  <label class="content-pick">รูปแบบรายชื่อ (ใช้กับหน้าจอ Excel และการพิมพ์ A4)
+    <select name="content">{% for k, v in contents.items() %}<option value="{{ k }}" {% if k == content %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
   <div class="actions"><button type="submit" class="primary">แสดงรายชื่อ</button>
-    {% if booked %}<a class="btn" href="{{ url_for('reports.roster_view', round=selected|list) }}">ล้างวันที่ลงจอง</a>{% endif %}</div>
+    {% if booked %}<a class="btn" href="{{ url_for('reports.roster_view', round=selected|list, **({'content': content} if content != 'full' else {})) }}">ล้างวันที่ลงจอง</a>{% endif %}</div>
   <div class="form-grid">
     <div class="stack"><label>รูปแบบ Excel <select name="layout">{% for k, v in layouts.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
       <div class="actions"><button type="submit" formaction="{{ url_for('reports.roster_excel') }}">⬇ ส่งออก Excel</button></div></div>
@@ -37,7 +39,12 @@
   {% if gr.bookings %}
   <table class="cards roster">
     <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
-    {% for b in gr.bookings %}{% set rels = b.relatives or [none] %}<tbody class="prisoner">
+    {% if content == 'prisoners' %}<tbody>{% for b in gr.bookings %}<tr>
+      <td data-label="ลำดับ">{{ b.no }}</td><td data-label="รหัสผู้ต้องขัง" class="mono">{{ b.code }}</td>
+      <td data-label="ผู้ต้องขัง" class="name">{{ b.full_name }}</td><td data-label="แดน">{{ b.ward or '-' }}</td>
+      <td data-label="จำนวนญาติ">{{ b.relatives|length }}</td><td data-label="ช่องทาง">{{ b.channel }}</td>
+      <td data-label="วันที่ลงจอง">{{ b.booked_on }}</td></tr>{% endfor %}</tbody>
+    {% else %}{% for b in gr.bookings %}{% set rels = b.relatives or [none] %}<tbody class="prisoner">
     {% for x in rels %}<tr class="{{ 'cont' if not loop.first }}">
       {% if loop.first %}<td data-label="ลำดับ" rowspan="{{ rels|length }}">{{ b.no }}</td>
       <td data-label="รหัสผู้ต้องขัง" class="mono" rowspan="{{ rels|length }}">{{ b.code }}</td>
@@ -49,7 +56,7 @@
       {% else %}<td data-label="ญาติ" colspan="6" class="muted">ยังไม่มีญาติ</td>{% endif %}
       {% if loop.first %}<td data-label="ช่องทาง" rowspan="{{ rels|length }}">{{ b.channel }}</td>
       <td data-label="วันที่ลงจอง" rowspan="{{ rels|length }}">{{ b.booked_on }}</td>{% endif %}</tr>{% endfor %}
-    </tbody>{% endfor %}
+    </tbody>{% endfor %}{% endif %}
   </table>
   {% else %}<p class="empty">ไม่มีผู้จองในรอบนี้</p>{% endif %}
 </section>
