@@ -53,21 +53,27 @@ def _check_common(s, channel: str, ward: str) -> None:
         raise BookingError("กรุณาเลือกแดน")
 
 
+def create_in_tx(conn, s, pid: int, round_id, channel: str, ward: str, *, user_id: int, **audit_extra) -> int:
+    """รับจอง 1 ราย (ต้องอยู่ในธุรกรรม BEGIN IMMEDIATE ของผู้เรียก) ใช้ร่วมกับการนำเข้าจาก Google Form"""
+    row = check_one(conn, s, pid)
+    if row is None:
+        raise LookupError
+    if not row["elig"].can_book:
+        raise BookingError("จองไม่ได้: " + "; ".join(row["elig"].reasons))
+    _check_common(s, channel, ward)
+    r = _check_round(conn, round_id)
+    apply_fields(conn, s, pid, {"ward": ward}, user_id=user_id, reason="กำหนดแดนตอนรับจอง")
+    bid = conn.execute("INSERT INTO bookings(prisoner_id, round_id, channel, created_by, updated_by) "
+                       "VALUES (?, ?, ?, ?, ?)", (pid, r["id"], channel, user_id, user_id)).lastrowid
+    audit.record(conn, user_id, "booking_create", "booking", bid, prisoner_id=pid, round=round_text(r),
+                 channel=channel, ward=ward, **audit_extra)
+    return bid
+
+
 def create(conn, s, pid: int, round_id, channel: str, ward: str, *, user_id: int) -> int:
     conn.execute("BEGIN IMMEDIATE")
     try:
-        row = check_one(conn, s, pid)
-        if row is None:
-            raise LookupError
-        if not row["elig"].can_book:
-            raise BookingError("จองไม่ได้: " + "; ".join(row["elig"].reasons))
-        _check_common(s, channel, ward)
-        r = _check_round(conn, round_id)
-        apply_fields(conn, s, pid, {"ward": ward}, user_id=user_id, reason="กำหนดแดนตอนรับจอง")
-        bid = conn.execute("INSERT INTO bookings(prisoner_id, round_id, channel, created_by, updated_by) "
-                           "VALUES (?, ?, ?, ?, ?)", (pid, r["id"], channel, user_id, user_id)).lastrowid
-        audit.record(conn, user_id, "booking_create", "booking", bid, prisoner_id=pid, round=round_text(r),
-                     channel=channel, ward=ward)
+        bid = create_in_tx(conn, s, pid, round_id, channel, ward, user_id=user_id)
         conn.execute("COMMIT")
     except sqlite3.IntegrityError:
         conn.execute("ROLLBACK")

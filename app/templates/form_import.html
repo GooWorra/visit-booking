@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}นำเข้าการจองจาก Google Form{% endblock %}
+{% block heading %}นำเข้าการจองจาก Google Form{% endblock %}
+{% block content %}
+<section class="panel">
+  <h2>1. เลือกไฟล์คำตอบ</h2>
+  <p class="hint">ใน Google Sheet ที่เก็บคำตอบ: <b>ไฟล์ → ดาวน์โหลด → Microsoft Excel (.xlsx)</b> แล้วเลือกไฟล์นั้นที่นี่ ·
+    ระบบจะตรวจทีละแถวด้วยกฎเดียวกับการรับจอง (ชั้น ประเภท จองได้ 1 ครั้ง โควตา รอบที่เปิด) และแสดงผลก่อน
+    <b>ยังไม่มีอะไรเปลี่ยนจนกว่าจะกดยืนยัน</b> · นำเข้าไฟล์เดิมซ้ำได้ แถวที่นำเข้าไปแล้วจะถูกข้าม</p>
+  <form method="post" action="{{ url_for('form_import.preview') }}" enctype="multipart/form-data" class="actions">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="file" name="file" accept=".xlsx" required aria-label="ไฟล์คำตอบ Google Form">
+    <button type="submit" class="primary">ตรวจไฟล์</button>
+  </form>
+  <p class="hint">จับคู่ผู้ต้องขังจาก <b>ชื่อ–สกุล</b> ในฟอร์ม (ตัดคำนำหน้าและช่องว่าง ต้องสะกดตรงกับรายชื่อในระบบ) ·
+    ชื่อซ้ำหลายคนใช้แดนช่วยแยก ถ้ายังแยกไม่ได้ให้เลือกเอง · ช่องทางรับเรื่องบันทึกเป็น “เพจ” ·
+    ผู้ขออนุญาต (คนที่ 1) เป็นผู้ประสานงานหลัก · สำรองฐานข้อมูลก่อนนำเข้าทุกครั้ง</p>
+</section>
+
+<h2>ประวัติการนำเข้า</h2>
+{% if history %}
+<table class="cards">
+  <thead><tr><th>เวลา</th><th>ไฟล์</th><th>โดย</th><th>นำเข้า</th><th>มีปัญหา</th><th>ยังไม่เลือก</th><th>เคยนำเข้าแล้ว</th></tr></thead>
+  <tbody>{% for h in history %}
+  <tr><td data-label="เวลา">{{ h.at|thai_datetime }}</td><td data-label="ไฟล์">{{ h.d.filename }}</td>
+    <td data-label="โดย">{{ h.display_name or '-' }}</td><td data-label="นำเข้า">{{ h.d.created }}</td>
+    <td data-label="มีปัญหา">{{ h.d.problem + h.d.failed }}</td><td data-label="ยังไม่เลือก">{{ h.d.choose }}</td>
+    <td data-label="เคยนำเข้าแล้ว">{{ h.d.already }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="empty">ยังไม่เคยนำเข้า</p>{% endif %}
+{% endblock %}

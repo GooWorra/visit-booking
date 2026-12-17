@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}นำเข้าการจองแล้ว{% endblock %}
+{% block heading %}นำเข้าการจองแล้ว{% endblock %}
+{% block content %}
+<p class="flash flash-info" role="status">ไฟล์ “{{ filename }}” · นำเข้า {{ res.created|length }} รายการ
+  {% if res.failed %}· บันทึกไม่ได้ตอนยืนยัน {{ res.failed|length }} รายการ{% endif %}
+  · ข้ามที่มีปัญหา {{ res.counts.problem }} · ยังไม่เลือกผู้ต้องขัง {{ res.counts.choose }} · เคยนำเข้าแล้ว {{ res.counts.done }}
+  (สำรองฐานข้อมูลไว้แล้วก่อนนำเข้า)</p>
+{% if res.failed %}
+<section class="panel">
+  <h2>บันทึกไม่ได้ตอนยืนยัน</h2>
+  <p class="hint">ข้อมูลเปลี่ยนระหว่างตรวจกับยืนยัน (เช่น มีผู้รับจองคนเดียวกันไปแล้ว หรือรอบเต็ม) — นำเข้าไฟล์เดิมอีกครั้งเพื่อดูผลล่าสุด</p>
+  <ul>{% for f in res.failed %}<li>แถว {{ f.row }}: {{ f.error }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% if res.created %}
+<section class="panel">
+  <h2>การจองที่นำเข้า</h2>
+  <ul class="cols">{% for x in res.created %}<li><a href="{{ url_for('booking.detail', bid=x.booking_id) }}">แถว {{ x.row }} → การจองเลขที่ {{ x.booking_id }}</a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+<p class="actions"><a class="btn primary" href="{{ url_for('form_import.index') }}">นำเข้าไฟล์อื่น</a>
+  <a class="btn" href="{{ url_for('reports.roster_view') }}">ดูรายชื่อแยกรอบ</a></p>
+{% endblock %}

@@ -34,27 +34,22 @@
   {{ item('conflicts.index', ('conflicts',), '⚠', 'ตรวจสอบความขัดแย้ง', 'ขัดแย้ง') }}
   {{ item('reports.index', ('reports',), '📊', 'รายงาน', 'รายงาน') }}
   {{ item('conditions.index', ('conditions',), '📋', 'เงื่อนไขการเยี่ยม', 'เงื่อนไข') }}
-  {% if g.user.role == 'admin' %}
-  {{ item('imports.index', ('imports',), '⇪', 'นำเข้า Excel', 'นำเข้า', 'extra') }}
-  {{ item('settings.index', ('settings', 'rounds'), '⚙', 'ตั้งค่า', 'ตั้งค่า', 'extra') }}
+  {#- เมนูเพิ่มเติม: จอใหญ่แสดงในแถบซ้าย มือถือรวมไว้ใน "อื่น ๆ" (ไม่ใช้ JavaScript) -#}
+  {% set extras = [('form_import.index', ('form_import',), '⇩', 'นำเข้าการจอง (Google Form)', 'นำเข้าจอง')] %}
+  {% if g.user.role == 'admin' %}{% set extras = extras + [('imports.index', ('imports',), '⇪', 'นำเข้า Excel', 'นำเข้า'),
+    ('settings.index', ('settings', 'rounds'), '⚙', 'ตั้งค่า', 'ตั้งค่า')] %}{% endif %}
+  {% for e in extras %}{{ item(e[0], e[1], e[2], e[3], e[4], 'extra') }}{% endfor %}
   {{ fontsize('fs-nav') }}
   <div class="user">{{ ROLES[g.user.role] }}: {{ g.user.display_name }}</div>
   {{ logout('extra') }}
-  {# มือถือ: เมนูล่างแสดง 4 ปุ่มหลัก + "อื่น ๆ" (ไม่ใช้ JavaScript) #}
   <details class="more">
-    <summary class="{% if bp in ('imports', 'settings', 'rounds') %}active{% endif %}" title="เมนูอื่น ๆ">
+    <summary class="{% if bp in ('form_import', 'imports', 'settings', 'rounds') %}active{% endif %}" title="เมนูอื่น ๆ">
       <span class="ico" aria-hidden="true">☰</span><span class="txt-s">อื่น ๆ</span></summary>
     <div class="more-menu">
-      {{ item('imports.index', ('imports',), '⇪', 'นำเข้า Excel', 'นำเข้า') }}
-      {{ item('settings.index', ('settings', 'rounds'), '⚙', 'ตั้งค่า', 'ตั้งค่า') }}
+      {% for e in extras %}{{ item(e[0], e[1], e[2], e[3], e[4]) }}{% endfor %}
       {{ logout('') }}
     </div>
   </details>
-  {% else %}
-  {{ fontsize('fs-nav') }}
-  <div class="user">{{ ROLES[g.user.role] }}: {{ g.user.display_name }}</div>
-  {{ logout('') }}
-  {% endif %}
 </nav>
 {% endif %}
 <main>

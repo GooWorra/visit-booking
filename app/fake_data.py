@@ -177,3 +177,87 @@ def fake_excel_rows_from_db(conn, s: Settings, rng_seed: int = 2571) -> list[tup
     out.append(("12345", "แถวผิด ทดสอบ", s.prisoner_types[0], grades[0]))         # รหัสไม่ครบ
     out.append((f"{FAKE_PREFIX}00000001", "แถวผิด ทดสอบ", "ประเภทไม่มีจริง", grades[0]))  # ประเภทไม่รู้จัก
     return out
+
+
+# ---------- ไฟล์คำตอบ Google Form ปลอม (หัวคอลัมน์ 37 ช่องตรงกับฟอร์มจริง ผู้ใช้ส่งมา 17 ธ.ค. 2569) ----------
+_P5 = ("คำนำหน้า", "ชื่อ–สกุล", "เลขบัตรประจำตัวประชาชน", "อายุ (ปี)", "ความสัมพันธ์กับผู้ต้องขัง")
+FORM_HEADERS = (("ประทับเวลา",) + _P5 + ("ที่อยู่", "เบอร์โทรศัพท์", "จำนวนผู้เข้าเยี่ยมทั้งหมด (รวมผู้ขออนุญาต)")
+                + _P5
+                + sum((("มีผู้ร่วมเยี่ยมคนที่ %d หรือไม่" % n,) + _P5 for n in (3, 4, 5)), ())
+                + ("ชื่อ–สกุลผู้ต้องขัง", "แดน", "วันที่เข้าเยี่ยม", "รอบเวลาเข้าเยี่ยม", "คำรับรอง"))
+FORM_TITLES = ("นาย", "นาง", "นางสาว", "เด็กชาย", "เด็กหญิง")
+
+
+def form_visit_texts(r) -> tuple[str, str]:
+    """ข้อความวัน/รอบแบบที่ Google Form แสดง เช่น "จันทร์ 18 มกราคม 2570", "รอบเช้า เวลา 08.30 น. – 11.00 น." """
+    from datetime import date as _date
+
+    from .thai import MONTHS_FULL
+    d = _date.fromisoformat(r["visit_date"])
+    day = ("จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์")[d.weekday()]
+    part = "รอบเช้า" if r["start_time"] < "12:00" else "รอบบ่าย"
+    return (f"{day} {d.day} {MONTHS_FULL[d.month - 1]} {d.year + 543}",
+            f"{part} เวลา {r['start_time'].replace(':', '.')} น. – {r['end_time'].replace(':', '.')} น.")
+
+
+def form_row(ts: str, prisoner: str, ward: str, day: str, period: str, persons: list[dict], count=None) -> list:
+    """persons: [{title, name, nid, age, relationship, address, phone}] คนแรกคือผู้ขออนุญาต"""
+    def five(p):
+        return [p.get("title", ""), p.get("name", ""), p.get("nid", ""), p.get("age", ""), p.get("relationship", "")]
+    empty = {}
+    p = persons + [empty] * (5 - len(persons))
+    row = [ts, *five(p[0]), p[0].get("address", ""), p[0].get("phone", ""),
+           count if count is not None else len(persons), *five(p[1])]
+    for k in (2, 3, 4):
+        row += ["ใช่" if p[k] else "ไม่ใช่", *five(p[k])]
+    return row + [prisoner, ward, day, period, "ข้าพเจ้ารับรองว่าข้อมูลเป็นความจริง"]
+
+
+def write_fake_form_excel(dest, rows) -> None:
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "การตอบแบบฟอร์ม 1"
+    ws.append(list(FORM_HEADERS))
+    for r in rows:
+        ws.append(r)
+    wb.save(dest)
+
+
+def fake_form_rows_from_db(conn, s: Settings, n: int = 25, rng_seed: int = 2572) -> list[list]:
+    """คำตอบปลอมจากผู้ต้องขังปลอมที่ยังไม่มีการจอง + กรณีที่ต้องตรวจ (ชื่อไม่พบ รอบไม่มี แดนผิด)"""
+    if has_real_data(conn):
+        raise RuntimeError("พบข้อมูลที่ไม่ใช่ข้อมูลปลอม")
+    from .search import check_one
+    rng = random.Random(rng_seed)
+    rounds = conn.execute("SELECT * FROM rounds WHERE active = 1 ORDER BY visit_date, start_time").fetchall()
+    free = [r for r in conn.execute(
+        "SELECT p.id, p.full_name FROM prisoners p WHERE NOT EXISTS "
+        "(SELECT 1 FROM bookings b WHERE b.prisoner_id = p.id AND b.status = 'active') ORDER BY p.code")]
+    ok = [r for r in free if check_one(conn, s, r["id"])["elig"].can_book]
+    rng.shuffle(ok)
+    out = []
+
+    def person(k):
+        prov = rng.choice(list(PLACES))
+        return {"title": rng.choice(FORM_TITLES[:3]), "name": f"{rng.choice(REL_FIRST)} {rng.choice(LAST)}",
+                "nid": fake_nid(rng) if rng.random() < .8 else "", "age": rng.randint(18, 70),
+                "relationship": rng.choice(RELATIONSHIPS),
+                "address": f"{rng.randint(1, 199)}/{rng.randint(1, 9)} หมู่ {rng.randint(1, 12)} ต.ทดสอบ "
+                           f"อ.{rng.choice(PLACES[prov])} จ.{prov}" if k == 0 else "",
+                "phone": f"0{rng.randint(6, 9)}{rng.randint(0, 99999999):08d}" if k == 0 else ""}
+    for i, p in enumerate(ok[:n]):
+        r = rng.choice(rounds)
+        day, period = form_visit_texts(r)
+        ppl = [person(k) for k in range(rng.randint(1, 4))]
+        name = ("นาย " if i % 4 == 0 else "") + p["full_name"]
+        out.append(form_row(f"2026-12-{1 + i % 15:02d} {8 + i % 9:02d}:{i % 60:02d}:00", name,
+                            rng.choice(s.wards), day, period, ppl))
+    day, period = form_visit_texts(rounds[0])
+    out.append(form_row("2026-12-16 09:00:00", "ชื่อไม่มีในระบบ ทดสอบ", s.wards[0], day, period, [person(0)]))
+    out.append(form_row("2026-12-16 09:05:00", ok[n]["full_name"] if len(ok) > n else "ไม่มี ทดสอบ", s.wards[0],
+                        "เสาร์ 23 มกราคม 2570", period, [person(0)]))
+    out.append(form_row("2026-12-16 09:10:00", ok[n + 1]["full_name"] if len(ok) > n + 1 else "ไม่มี ทดสอบ", "99",
+                        day, period, [person(0), person(1)], count=3))
+    return out

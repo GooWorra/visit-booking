@@ -310,3 +310,12 @@ html[data-fs="2"] { font-size: 125%; }
   .search-bar label select, .search-bar label input { width: 100%; }
 }
 .form-grid .span-2 { grid-column: 1 / -1; }
+
+/* นำเข้าการจองจาก Google Form */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+ul.reasons li.warn { color: var(--conflict); }
+table.form-import select { width: 22rem; max-width: 100%; margin-top: 4px; text-overflow: ellipsis; }
+table.form-import td:nth-child(2) { min-width: 14rem; }
+table.form-import td:nth-child(3) { min-width: 11rem; }
+table.form-import tr.st-done td { color: #64748b; }
+ul.cols { columns: 16rem; padding-left: 1.1em; }

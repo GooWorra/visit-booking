@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}ตรวจก่อนนำเข้าการจอง{% endblock %}
+{% block heading %}ตรวจก่อนนำเข้าการจอง{% endblock %}
+{% block content %}
+<p class="hint">ไฟล์ “{{ filename }}” · คำตอบ {{ items|length }} แถว · ยังไม่มีอะไรเปลี่ยนจนกว่าจะกดยืนยัน</p>
+<ul class="stats" aria-label="สรุปผลตรวจ">
+  <li><b>{{ c.ok }}</b>พร้อมนำเข้า</li>
+  <li><b>{{ c.choose }}</b>ต้องเลือกผู้ต้องขัง</li>
+  <li><b>{{ c.problem }}</b>มีปัญหา (ข้าม)</li>
+  <li><b>{{ c.done }}</b>นำเข้าไปแล้ว</li>
+</ul>
+<form method="post" action="{{ url_for('form_import.confirm') }}" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="token" value="{{ token }}">
+  <table class="cards form-import">
+    <thead><tr><th>แถว</th><th>ผู้ต้องขัง (จากฟอร์ม → ในระบบ)</th><th>รอบ</th><th>ญาติ</th><th>ผลตรวจ</th></tr></thead>
+    <tbody>{% for it in items %}
+    <tr class="st-{{ it.status }}">
+      <td data-label="แถว">{{ it.row }}</td>
+      <td data-label="ผู้ต้องขัง">{{ it.prisoner or '-' }} · แดน {{ it.ward_text or '-' }}
+        {% if it.status == 'choose' %}<br>
+        <label class="sr-only" for="pick_{{ it.row }}">เลือกผู้ต้องขังแถว {{ it.row }}</label>
+        <select name="pick_{{ it.row }}" id="pick_{{ it.row }}" title="{% for c in it.candidates %}{{ c.code }}: {{ 'จองได้' if c.can_book else c.reasons|join('; ') }}&#10;{% endfor %}">
+          <option value="">— เลือก (พบ {{ it.candidates|length }} คน) —</option>
+          {% for c in it.candidates %}<option value="{{ c.id }}" {% if picks.get(it.row) == c.id %}selected{% endif %}
+            {% if not c.can_book %}disabled{% endif %}>{{ c.code }} · {{ c.ptype }} · {{ c.grade_label }} · แดน {{ c.ward or '-' }}{% if not c.can_book %} (จองไม่ได้: {{ c.reasons[0]|truncate(45, true, '…') }}){% endif %}</option>{% endfor %}
+        </select>
+        {% elif it.code %}<br><span class="muted mono">→ {{ it.code }} {{ it.full_name }}</span>{% endif %}
+        {% if picks.get(it.row) and it.status != 'choose' %}<input type="hidden" name="pick_{{ it.row }}" value="{{ picks[it.row] }}">{% endif %}
+      </td>
+      <td data-label="รอบ">{{ it.round_label or it.when_text or '-' }}</td>
+      <td data-label="ญาติ">{{ it.rel_text }}</td>
+      <td data-label="ผลตรวจ">
+        {% if it.status == 'ok' %}<span class="tag tag-active">✔ {{ status.ok }}</span>
+        {% elif it.status == 'choose' %}<span class="tag tag-diff">⚠ {{ status.choose }}</span>
+        {% elif it.status == 'done' %}<span class="muted">{{ status.done }} · ข้าม</span>
+        {% else %}<span class="tag tag-cancel">✖ {{ status.problem }}</span>{% endif %}
+        {% if it.problems or it.warnings %}<ul class="reasons">{% for m in it.problems %}<li>{{ m }}</li>{% endfor %}
+          {% for m in it.warnings %}<li class="warn">⚠ {{ m }}</li>{% endfor %}</ul>{% endif %}
+      </td>
+    </tr>{% endfor %}
+    </tbody>
+  </table>
+  <div class="actions">
+    <button type="submit" class="primary" {% if not c.ok %}disabled{% endif %}>ยืนยันนำเข้า {{ c.ok }} รายการ</button>
+    {% if c.choose %}<button type="submit" formaction="{{ url_for('form_import.review') }}">ตรวจอีกครั้งหลังเลือกผู้ต้องขัง</button>{% endif %}
+    {% if c.problem or c.choose %}<button type="submit" formaction="{{ url_for('form_import.problems_excel') }}">⬇ ส่งออกรายการที่นำเข้าไม่ได้</button>{% endif %}
+    <button type="submit" formaction="{{ url_for('form_import.cancel') }}" formnovalidate>ยกเลิก</button>
+  </div>
+  <p class="hint">แถวที่ “ต้องเลือกผู้ต้องขัง” ถ้าเลือกแล้วจะนำเข้าตอนยืนยันด้วย (กด “ตรวจอีกครั้ง” เพื่อดูผลก่อนได้) ·
+    แถวที่ยังไม่เลือกหรือมีปัญหาจะไม่ถูกนำเข้า ส่งออกเป็นรายการไปโทรแจ้งญาติหรือรับจองเองที่หน้าค้นหาได้</p>
+</form>
+{% endblock %}

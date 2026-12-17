@@ -163,6 +163,11 @@ def _tx(fn):
 
 @_tx
 def add(conn, s, bid: int, data: dict, *, user_id: int) -> int:
+    return add_in_tx(conn, s, bid, data, user_id=user_id)
+
+
+def add_in_tx(conn, s, bid: int, data: dict, *, user_id: int) -> int:
+    """เพิ่มญาติ 1 คน (ต้องอยู่ในธุรกรรมของผู้เรียก) ใช้ร่วมกับการนำเข้าจาก Google Form"""
     _active_booking(conn, bid)
     n = conn.execute("SELECT count(*) FROM relatives WHERE booking_id = ?", (bid,)).fetchone()[0]
     if n >= s.max_relatives:

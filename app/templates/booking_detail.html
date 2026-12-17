@@ -70,7 +70,7 @@
   <tr><td data-label="เวลา">{{ h.at|thai_datetime }}</td><td data-label="โดย">{{ h.display_name or 'ระบบ' }}</td>
     <td data-label="รายการ">{{ h.label }}</td>
     <td data-label="รายละเอียด">
-      {% if h.action == 'booking_create' %}{{ d.round }} · {{ d.channel }} · แดน {{ d.ward }}{% endif %}
+      {% if h.action == 'booking_create' %}{{ d.round }} · {{ d.channel }} · แดน {{ d.ward }}{% if d.source == 'google_form' %} · นำเข้าจาก Google Form (แถว {{ d.form_row }}){% endif %}{% endif %}
       {% if d.name %}{{ d.name }}{% endif %}
       {% if d.changes %}{% for k, v in d.changes.items() %}<div>{{ field_labels.get(k, k) }}: {{ v.old if v.old is not none else '-' }} → {{ v.new if v.new is not none else '-' }}</div>{% endfor %}{% endif %}
       {% if h.action == 'relative_primary' %}{% if d.old %}<div class="muted">คนเดิม: {{ d.old }} (ถูกยกเลิกสถานะ)</div>{% endif %}{% if d.new %}<div>คนใหม่: {{ d.new }}</div>{% endif %}{% endif %}

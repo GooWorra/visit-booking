@@ -16,10 +16,10 @@ def test_admin_mobile_menu_has_more(client):
     n = nav(client.get("/").get_data(as_text=True))
     assert '<details class="more">' in n
     more = n[n.index('<details class="more">'):]
-    for href in ('href="/import/"', 'href="/settings/"', 'action="/logout"'):
+    for href in ('href="/form-import/"', 'href="/import/"', 'href="/settings/"', 'action="/logout"'):
         assert href in more
     # ปุ่มที่ซ่อนบนมือถือ (อยู่ใน "อื่น ๆ" แทน)
-    assert n.count('class="extra') == 2 and 'class="logout extra"' in n
+    assert n.count('class="extra') == 3 and 'class="logout extra"' in n
     # ปุ่มหลักบนมือถือ 4 ปุ่ม + อื่น ๆ = 5 ช่อง
     main_items = re.findall(r'<span class="txt-s" aria-hidden="true">([^<]+)</span>', n[:n.index('class="extra')])
     assert main_items == ["ค้นหา", "ขัดแย้ง", "รายงาน", "เงื่อนไข"]
@@ -31,11 +31,14 @@ def test_more_marked_active_on_settings(client):
     assert re.search(r'<summary class="active"', n)
 
 
-def test_staff_menu_five_items_no_more(client):
+def test_staff_menu_more_has_form_import_only(client):
     login(client, "staff1")
     n = nav(client.get("/").get_data(as_text=True))
-    assert "details" not in n and "/import/" not in n
-    assert re.findall(r'class="txt-s" aria-hidden="true">([^<]+)<', n) == ["ค้นหา", "ขัดแย้ง", "รายงาน", "เงื่อนไข", "ออก"]
+    assert '<details class="more">' in n and "/import/" not in n and "/settings/" not in n
+    more = n[n.index('<details class="more">'):]
+    assert 'href="/form-import/"' in more and 'action="/logout"' in more
+    main_items = re.findall(r'<span class="txt-s" aria-hidden="true">([^<]+)</span>', n[:n.index('class="extra')])
+    assert main_items == ["ค้นหา", "ขัดแย้ง", "รายงาน", "เงื่อนไข"]
 
 
 def test_links_have_accessible_name_when_collapsed(client):
